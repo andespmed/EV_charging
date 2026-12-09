@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenWindow | Carbon-aware fleet charging</title>
+<meta name="description" content="Daily decision tool: which depots should shift EV charging to a cleaner window tonight. Live NESO forecast, two years of regional history, your depot Sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --navy:#12304f; --navy-2:#173f5f; --teal:#2f6b5a; --green:#3bb273; --green-d:#2a8f5b;
+  --mint:#eaf6ef; --paper:#f5f9f7; --ink:#11243a; --muted:#5b6b7a; --line:#dbe6e1;
+  --amber:#e8a33d; --amber-bg:#fff3dc; --red:#c8504b; --red-bg:#fde9e8; --white:#fff;
+  --radius:22px; --shadow:0 10px 30px rgba(18,48,79,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5}
+a{color:var(--green-d)}
+h1,h2,h3{line-height:1.15;margin:0 0 .4em}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+/* header */
+header.top{position:sticky;top:0;z-index:50;background:rgba(18,48,79,.96);backdrop-filter:blur(8px);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.35rem;letter-spacing:-.02em;color:#fff;text-decoration:none}
+.logo b{color:var(--green)}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+nav a{color:#dbe9f2;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:500;font-size:.95rem}
+nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+.live-pill{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;background:rgba(59,178,115,.18);color:#bff0d5;border:1px solid rgba(59,178,115,.5);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+.dot.off{background:var(--amber)} .dot.bad{background:var(--red)}
+/* hero */
+.hero{color:#fff;padding:64px 0 96px;background:
+  radial-gradient(circle at 12% 25%,rgba(59,178,115,.40),transparent 38%),
+  radial-gradient(circle at 85% 15%,rgba(47,107,90,.65),transparent 42%),
+  radial-gradient(circle at 70% 90%,rgba(59,178,115,.22),transparent 40%),
+  linear-gradient(135deg,#0e2a45 0%,#17544a 100%);position:relative;overflow:hidden}
+.hero h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;letter-spacing:-.03em;max-width:780px}
+.hero p.lead{font-size:1.15rem;max-width:660px;color:#d7e9e2;margin:.4em 0 1.4em}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:12px 24px;font-weight:700;border:2px solid #fff;background:var(--navy);color:#fff;cursor:pointer;text-decoration:none;transition:transform .12s,background .12s}
+.btn:hover{transform:translateY(-1px);background:#0d2640}
+.btn.green{background:var(--green);border-color:var(--green);color:#06301b}
+.btn.green:hover{background:#4cc686}
+.btn.ghost{background:transparent;color:var(--navy);border-color:var(--navy)}
+.btn.ghost:hover{background:var(--mint)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.btn.sm{padding:7px 16px;font-size:.88rem}
+.trust{margin-top:26px;display:flex;gap:18px;flex-wrap:wrap;font-size:.9rem;color:#bfe0d3}
+.trust span::before{content:"✓ ";color:var(--green)}
+/* cards */
+main{margin-top:-60px;position:relative}
+section.panel{padding:26px 0;scroll-margin-top:76px}
+#top{scroll-margin-top:0}
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;border:1px solid var(--line)}
+.card.dark{background:linear-gradient(160deg,var(--navy) 0%,var(--teal) 100%);color:#fff;border:0}
+.card.dark .muted{color:#c7dcd6}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.kpi{border-radius:var(--radius);padding:20px 22px;background:linear-gradient(160deg,var(--navy) 0%,var(--teal) 100%);color:#fff;box-shadow:var(--shadow)}
+.kpi .lab{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:#bfe0d3;font-weight:600}
+.kpi .val small{font-size:.95rem;font-weight:600;color:#cfe5dd}
+.kpi .val{font-size:1.9rem;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.kpi .sub{font-size:.85rem;color:#d3e7e0}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .5s}
+.grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+h2.sec{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:var(--navy);margin-bottom:6px}
+.sec-sub{color:var(--muted);margin:0 0 18px;max-width:760px}
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:.95rem}
+.tbl th{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr.row{cursor:pointer;transition:background .1s}
+.tbl tr.row:hover,.tbl tr.row.sel{background:var(--mint)}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl td.nw{white-space:nowrap}
+.depot b{display:block}.depot span{font-size:.82rem;color:var(--muted);white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:700;font-size:.82rem;white-space:nowrap}
+.pill.shift_strong{background:var(--green);color:#052d19}
+.pill.shift{background:var(--mint);color:var(--green-d);border:1.5px solid var(--green)}
+.pill.partial{background:var(--amber-bg);color:#8a5a00;border:1.5px solid var(--amber)}
+.pill.charge_now{background:#eef2f6;color:var(--navy);border:1.5px solid #c9d5e0}
+.pill.escalate{background:var(--red-bg);color:var(--red);border:1.5px solid var(--red)}
+.band{display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
+.band i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.band.Green i{background:var(--green)}.band.Amber i{background:var(--amber)}.band.Red i{background:var(--red)}.band.none i{background:#b9c4cd}
+.chip{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.chip.live{background:#d9f3e5;color:#16643a}.chip.hist{background:#e0e9f6;color:#1d4e89}.chip.sheet{background:#fdeed2;color:#8a5a00}.chip.code{background:#ece6f7;color:#5a3d99}
+/* map */
+#map{height:360px;border-radius:16px;border:1px solid var(--line);background:#e7f0ec}
+.mapfallback{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.82rem;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+/* why drawer */
+#why{margin-top:18px}
+.whygrid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
+.working{list-style:none;padding:0;margin:0}
+.working li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:.93rem}
+.working li span:first-child{color:var(--muted)}
+.working li span:last-child{text-align:right;font-weight:600}
+.chart text{font-size:10px;fill:var(--muted)}
+.explain{margin-top:12px;padding:16px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.explain h4{margin:0 0 6px}
+.ai-out{white-space:normal}
+.ai-out ul{margin:.4em 0 .4em 1.2em;padding:0}
+.notice{padding:12px 16px;border-radius:14px;font-size:.92rem;margin:10px 0}
+.notice.warn{background:var(--amber-bg);color:#6b4600;border:1px solid var(--amber)}
+.notice.err{background:var(--red-bg);color:#8a2a26;border:1px solid var(--red)}
+.notice.info{background:var(--mint);color:#1b5e3a;border:1px solid #b9e3cc}
+/* ask */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.qchip{border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:8px 15px;font-weight:600;font-size:.9rem;cursor:pointer}
+.qchip:hover{background:var(--navy);color:#fff}
+.askrow{display:flex;gap:10px;flex-wrap:wrap}
+.askrow input[type=text]{flex:1;min-width:240px;padding:13px 18px;border-radius:999px;border:2px solid var(--line);font:inherit}
+.askrow select{padding:12px 16px;border-radius:999px;border:2px solid var(--line);font:inherit;background:#fff}
+#answer{margin-top:18px}
+.ans-title{font-size:1.2rem;font-weight:800;color:var(--navy)}
+.switch{display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--green)}
+.changed{background:var(--amber-bg)}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:6px 14px;font-size:.93rem}
+.kv div:nth-child(odd){color:var(--muted)}
+ol.policy{padding-left:1.2em}ol.policy li{margin-bottom:.6em}
+footer{margin-top:40px;background:var(--navy);color:#cfe0ea;padding:30px 0;font-size:.9rem}
+footer b{color:#fff}
+.skeleton{background:linear-gradient(90deg,#e8efec 25%,#f4f8f6 50%,#e8efec 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px;height:18px;margin:10px 0}
+@keyframes sk{to{background-position:-200% 0}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.whygrid{grid-template-columns:1fr}nav{display:none}.kv{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="GreenWindow home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#3bb273"/><path d="M9 20c0-6 4-10 14-10 0 8-3 12-9 12-2 0-3-1-3-2z" fill="#06301b"/><path d="M10 23c3-4 6-7 11-10" stroke="#3bb273" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      <span>Green<b>Window</b></span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#tonight">Tonight</a><a href="#ask">Ask</a><a href="#whatif">What-if</a><a href="#policy">Policy &amp; sources</a>
+    </nav>
+    <span class="live-pill" id="livePill" role="status" aria-live="polite"><span class="dot off" id="liveDot"></span><span id="liveText">Loading…</span></span>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <h1>Charge when the grid is cleanest.</h1>
+    <p class="lead">A daily decision tool for the Fleet Electrification Manager: which depots should shift tonight’s EV charging to a cleaner window, and how a shared green-window budget is rationed. It combines the live NESO regional forecast, two years of regional history and your own depot Sheet.</p>
+    <div class="ctas">
+      <a class="btn green" href="#tonight">See tonight’s plan</a>
+      <a class="btn" href="#ask">Ask a question</a>
+    </div>
+    <div class="trust">
+      <span>Live regional forecast</span><span>488,558 rows of history</span><span>Every number shows its source</span><span>A person makes the final decision</span>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div id="banner"></div>
+
+  <!-- TONIGHT -->
+  <section class="panel" id="tonight">
+    <h2 class="sec">Tonight’s plan</h2>
+    <p class="sec-sub" id="windowText">Reading live data…</p>
+    <div class="kpis" id="kpis">
+      <div class="kpi"><div class="lab">Charging window</div><div class="val">…</div></div>
+      <div class="kpi"><div class="lab">Depots shifting</div><div class="val">…</div></div>
+      <div class="kpi"><div class="lab">Green-window pool</div><div class="val">…</div></div>
+      <div class="kpi"><div class="lab">CO₂ avoided</div><div class="val">…</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <div><h3 style="margin:0">Decision for every depot</h3><span class="muted small">Select a row to see why.</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn green sm" id="refreshBtn">↻ Ask again (re-read Sheet + live data)</button>
+            <button class="btn ghost sm" id="explainAllBtn">Explain in words (AI)</button>
+          </div>
+        </div>
+        <div class="tablewrap"><table class="tbl" id="decisionTable"><thead><tr>
+          <th>Depot</th><th>Decision</th><th class="num">Charge</th><th class="num">Saving g/kWh</th><th>Best start</th><th class="num">Pool kWh</th><th class="num">CO₂ avoided</th><th title="Tonight's plug-in forecast compared with the same hour of the week in 2024–2025">Tonight vs usual</th>
+        </tr></thead><tbody><tr><td colspan="8"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></td></tr></tbody></table></div>
+        <div id="allExplain"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px">Depot map</h3>
+        <div id="map"><div class="mapfallback">Loading map…</div></div>
+        <div class="legend"><span><i style="background:#3bb273"></i>Shift</span><span><i style="background:#e8a33d"></i>Partly</span><span><i style="background:#12304f"></i>Charge now</span><span><i style="background:#c8504b"></i>Escalate</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="why" hidden></div>
+  </section>
+
+  <!-- ASK -->
+  <section class="panel" id="ask">
+    <h2 class="sec">Ask a question</h2>
+    <p class="sec-sub">Numbers are always calculated by code from the Sheet, the live forecast and the stored 2024–2025 summary. The AI only explains them, and says so when a question is outside the policy or the data cannot answer it.</p>
+    <div class="card">
+      <div class="chips" id="chips"></div>
+      <div class="askrow">
+        <select id="depotSelect" aria-label="Choose a depot"></select>
+        <button class="btn ghost sm" id="whyBtn">Why is this depot at that level?</button>
+      </div>
+      <div class="askrow" style="margin-top:12px">
+        <input type="text" id="freeQ" maxlength="400" placeholder="Or type your own question, e.g. “Which depot has had the most high-carbon periods?”" aria-label="Your question">
+        <button class="btn green" id="askBtn">Ask</button>
+      </div>
+      <div id="answer" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- WHAT-IF -->
+  <section class="panel" id="whatif">
+    <h2 class="sec">What-if rehearsal</h2>
+    <p class="sec-sub">Type a value into <b>override_live</b> (intensity in gCO₂/kWh used for that depot’s plug-in block) or <b>override_resource</b> (that depot’s kWh cap on the shared pool) in the Google Sheet, then press “Ask again”. Empty cells mean normal operation.</p>
+    <div class="card">
+      <label class="switch"><input type="checkbox" id="applyOverrides" checked> Apply rehearsal values from the Sheet</label>
+      <div id="whatifBody" style="margin-top:14px"></div>
+      <p class="small muted" id="sheetLink"></p>
+    </div>
+  </section>
+
+  <!-- POLICY -->
+  <section class="panel" id="policy">
+    <h2 class="sec">Decision Policy &amp; sources</h2>
+    <p class="sec-sub">The tool applies this policy to every row. Thresholds come from the stored two-year summary, not from guesses.</p>
+    <div class="grid2">
+      <div class="card"><h3>Decision Policy</h3><ol class="policy" id="policyList"></ol></div>
+      <div class="card"><h3>Where every number comes from</h3><div id="sourcesBox"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>AI can make mistakes; a person makes the final decision.</b> The depots, volumes and capacities are fictional and for illustration only.</p>
+    <p class="small">Carbon intensity data: Carbon Intensity API, NESO (CC BY 4.0). Regional values are <b>forecasts</b> (gCO₂/kWh), not measured actuals. Map © OpenStreetMap contributors. Built for the NCI 9BDAIB final project.</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="void 0"></script>
+<script>
+(function () {
+'use strict';
+
+/* ============================== CONFIG ============================== */
+const CONFIG = {
+  SHEET_ID: "1LsASTo78Jh2k1DDZrrcX6haIJpb6xE_twG7-HArJg3I",
+  SHEET_GID: "0",
+  SHEET_PUBLISHED_CSV: "",            // optional: paste the "Publish to web" CSV link here as a fallback
+  AI_URL: "https://script.google.com/macros/s/AKfycbyzflXoQilYS-xVEF1iATPJ_OG37kh2B4ToQW2Cv-jPugwfSdi5QtScrhams8gg6nLcRg/exec",
+  LIVE_BASE: "https://api.carbonintensity.org.uk",
+  SUMMARY_BASE: "summary/",
+  PLUG_IN_HOUR: 20,
+  WINDOW_END_HOUR: 7,
+  SHIFT_MIN_SAVING: 10,               // g/kWh: Decision Policy rule 2
+  AI_MIN_GAP_MS: 3000,
+  SNAPSHOT: { rows: 488558, downloaded: "2026-12-07", range: "2024-01-01 to 2025-12-31", regions: 14 }
+};
+const HALF = 30 * 60 * 1000;
+const WD = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+const DOWN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const LEVEL = {
+  shift_strong: 'Shift – strong night', shift: 'Shift', partial: 'Partly shifted',
+  charge_now: 'Charge now', escalate: 'Escalate'
+};
+const POLICY = [
+  "<b>Who decides, and when.</b> The Fleet Electrification Manager approves the plan each day by 16:00 (UK time). The tool recommends; a person decides.",
+  "<b>The number that counts.</b> For each depot: saving = average forecast of the charge_hours block that starts at plug-in (20:00) minus the average of the cleanest block of the same length that finishes by 07:00 (or the READY_BY note). Levels: <b>Charge now</b> if saving is below 10 g/kWh; <b>Shift</b> at 10 g/kWh or more; <b>Shift – strong night</b> if saving also reaches that region’s historical P75 saving for the same charge_hours (stored summary, 2024–2025); <b>Escalate</b> if inputs or forecast are missing or the block cannot fit before the deadline. The 10 g rule comes from the summary: for 4-hour blocks only 14–18% of nights reach it in the three cleanest regions, against 59–86% in the other eleven.",
+  "<b>Live source.</b> The regional forecast from the NESO Carbon Intensity API is read at every question. It is compared with the region’s own history for the same hour of the week (Green ≤ P25, Red &gt; P75) as context.",
+  "<b>Rehearsal columns and notes.</b> override_live replaces the average of the plug-in block; override_resource replaces that depot’s cap_kwh. Both are ignored when empty. In notes, READY_BY=HH:MM tightens the deadline and NO_SHIFT forces Charge now; both are applied by code. Other note text is shown but not applied.",
+  "<b>Limited resource.</b> The shared green-window pool (pool_kwh in the Sheet) is shared among depots that should shift. Each may take min(kwh_needed, cap_kwh). If requests exceed the pool: rank by kg CO₂ avoided, largest first; ties go to the lower priority number, then the smaller kwh_needed, then depot name A–Z. Any kWh not allocated charges at plug-in time.",
+  "<b>Not covered.</b> Tariffs and cost, battery health, site grid connections, vehicle availability and local network peaks are outside this tool. Ask Finance, Facilities or the network operator. The tool says so instead of guessing."
+];
+const POLICY_TEXT = POLICY.map((p, i) => (i + 1) + '. ' + p.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>')).join('\n');
+
+/* ============================== helpers ============================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (x, d = 0) => (x == null || isNaN(x)) ? '–' : Number(x).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+const iso = ms => new Date(ms).toISOString().slice(0, 16) + 'Z';
+const ceilHalf = ms => Math.ceil(ms / HALF) * HALF;
+const floorHalf = ms => Math.floor(ms / HALF) * HALF;
+
+const LDN = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' });
+function londonParts(ms) {
+  const o = {}; for (const p of LDN.formatToParts(new Date(ms))) o[p.type] = p.value;
+  return { y: +o.year, m: +o.month, d: +o.day, hh: +o.hour, mm: +o.minute, wd: o.weekday };
+}
+function londonToUtc(y, m, d, hh, mm) {
+  const target = Date.UTC(y, m - 1, d, hh, mm); let guess = target;
+  for (let i = 0; i < 2; i++) { const p = londonParts(guess); guess -= Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mm) - target; }
+  return guess;
+}
+const pad = n => String(n).padStart(2, '0');
+function tLocal(ms) { const p = londonParts(ms); return pad(p.hh) + ':' + pad(p.mm); }
+function dtLocal(ms) { const p = londonParts(ms); return p.wd + ' ' + p.d + '/' + pad(p.m) + ' ' + pad(p.hh) + ':' + pad(p.mm); }
+
+function parseCSV(text) {
+  text = String(text || '').replace(/^\uFEFF/, '');
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  if (!rows.length) return [];
+  const head = rows.shift().map(h => h.trim().toLowerCase());
+  return rows.map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] == null ? '' : r[i]).trim()])));
+}
+const toNum = s => { if (s == null || String(s).trim() === '') return null; const n = Number(String(s).replace(/,/g, '')); return Number.isFinite(n) ? n : NaN; };
+
+/* ============================== Sheet ============================== */
+const REQUIRED = ['depot','regionid','region','kwh_needed','charge_hours','cap_kwh','pool_kwh','priority','notes','override_live','override_resource'];
+function normaliseSheet(rows) {
+  const out = { depots: [], problems: [], pool: null, poolWarn: null };
+  if (!rows.length) { out.problems.push('The Sheet has no rows.'); return out; }
+  const cols = Object.keys(rows[0]);
+  const missing = REQUIRED.filter(c => !cols.includes(c));
+  if (missing.length) out.problems.push('The Sheet is missing column(s): ' + missing.join(', ') + '.');
+  const pools = [];
+  rows.forEach((r, i) => {
+    if (!r.depot) return;
+    const d = {
+      row: i + 2, depot: r.depot, region: r.region, notes: r.notes || '',
+      regionid: toNum(r.regionid), lat: toNum(r.lat), lon: toNum(r.lon), evs: toNum(r.evs),
+      kwh_needed: toNum(r.kwh_needed), charge_hours: toNum(r.charge_hours), cap_kwh: toNum(r.cap_kwh),
+      priority: toNum(r.priority), override_live: toNum(r.override_live), override_resource: toNum(r.override_resource), error: null
+    };
+    const pool = toNum(r.pool_kwh); if (pool != null && !isNaN(pool)) pools.push(pool);
+    const bad = [];
+    if (d.regionid == null || isNaN(d.regionid) || d.regionid < 1 || d.regionid > 14) bad.push('regionid must be 1–14');
+    if (d.kwh_needed == null || isNaN(d.kwh_needed) || d.kwh_needed <= 0) bad.push('kwh_needed must be a positive number');
+    if (d.charge_hours == null || isNaN(d.charge_hours) || d.charge_hours <= 0) bad.push('charge_hours must be a positive number');
+    if (d.cap_kwh == null || isNaN(d.cap_kwh) || d.cap_kwh < 0) bad.push('cap_kwh must be a number ≥ 0');
+    if (d.priority == null || isNaN(d.priority)) bad.push('priority must be a number');
+    if (d.override_live != null && (isNaN(d.override_live) || d.override_live < 0)) bad.push('override_live must be empty or a number ≥ 0');
+    if (d.override_resource != null && (isNaN(d.override_resource) || d.override_resource < 0)) bad.push('override_resource must be empty or a number ≥ 0');
+    if (bad.length) d.error = bad.join('; ');
+    out.depots.push(d);
+  });
+  if (!pools.length) { out.problems.push('pool_kwh is empty: the shared pool is unknown, so no kWh can be allocated.'); out.pool = 0; }
+  else { out.pool = Math.min.apply(null, pools); if (new Set(pools).size > 1) out.poolWarn = 'pool_kwh differs between rows (' + [...new Set(pools)].join(', ') + '); the smallest value is used.'; }
+  if (out.depots.length < 1) out.problems.push('No depot rows found.');
+  return out;
+}
+function parseNotes(note) {
+  const n = { readyBy: null, noShift: false, applied: [], text: note || '' };
+  const m = /READY_BY\s*=\s*(\d{1,2})(?::(\d{2}))?/i.exec(note || '');
+  if (m) { const hh = +m[1], mm = m[2] ? +m[2] : 0; if (hh < 24 && mm < 60) { n.readyBy = { hh, mm }; n.applied.push('READY_BY=' + pad(hh) + ':' + pad(mm)); } }
+  if (/\bNO_SHIFT\b/i.test(note || '')) { n.noShift = true; n.applied.push('NO_SHIFT'); }
+  return n;
+}
+
+/* ============================== live source ============================== */
+function parseSlot(s) { return Date.parse(/T\d{2}:\d{2}Z$/.test(s) ? s.replace('Z', ':00Z') : s); }
+function parseLive(json) {
+  const map = {}; const d = json && json.data;
+  if (Array.isArray(d)) {
+    for (const s of d) {
+      if (!s.regions) continue; const ms = parseSlot(s.from);
+      for (const r of s.regions) { const v = r.intensity && r.intensity.forecast; if (v == null) continue; (map[r.regionid] = map[r.regionid] || []).push({ ms, v: Number(v) }); }
+    }
+  } else if (d && Array.isArray(d.data)) {
+    map[d.regionid] = d.data.filter(s => s.intensity && s.intensity.forecast != null).map(s => ({ ms: parseSlot(s.from), v: Number(s.intensity.forecast) }));
+  }
+  Object.values(map).forEach(a => a.sort((x, y) => x.ms - y.ms));
+  return map;
+}
+async function fetchLive(nowMs) {
+  const from = floorHalf(nowMs), f = iso(from), base = CONFIG.LIVE_BASE + '/regional/intensity/';
+  const urls = [base + f + '/fw48h', base + f + '/' + iso(from + 47 * 3600000)];
+  let lastErr = null;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { headers: { Accept: 'application/json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const map = parseLive(await r.json());
+      if (Object.keys(map).length) {
+        const all = Object.values(map)[0];
+        return { map, url: u, fetchedAtMs: Date.now(), firstMs: all[0].ms, lastMs: all[all.length - 1].ms, slots: all.length };
+      }
+      throw new Error('no regional slots in response');
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('live source unavailable');
+}
+
+/* ============================== engine ============================== */
+function nightWindow(nowMs) {
+  const p = londonParts(nowMs); let sy = p.y, sm = p.m, sd = p.d;
+  if (p.hh < CONFIG.WINDOW_END_HOUR) { const prev = new Date(Date.UTC(p.y, p.m - 1, p.d - 1)); sy = prev.getUTCFullYear(); sm = prev.getUTCMonth() + 1; sd = prev.getUTCDate(); }
+  const startMs = londonToUtc(sy, sm, sd, CONFIG.PLUG_IN_HOUR, 0);
+  const nxt = new Date(Date.UTC(sy, sm - 1, sd + 1));
+  const endMs = londonToUtc(nxt.getUTCFullYear(), nxt.getUTCMonth() + 1, nxt.getUTCDate(), CONFIG.WINDOW_END_HOUR, 0);
+  const plugInMs = Math.max(startMs, ceilHalf(nowMs));
+  return { startMs, endMs, plugInMs, late: plugInMs > startMs };
+}
+function mean(a) { return a.reduce((s, x) => s + x, 0) / a.length; }
+
+function computeDepot(d, ctx) {
+  const r = { depot: d.depot, region: d.region, regionid: d.regionid, lat: d.lat, lon: d.lon, priority: d.priority, kwhNeeded: d.kwh_needed,
+    hours: d.charge_hours, baseLevel: 'escalate', level: 'escalate', reason: '', notes: parseNotes(d.notes), overrides: { live: false, resource: false },
+    saving: null, baseline: null, best: null, series: [], allocKwh: 0, kgAvoided: 0, requestedKwh: 0, band: null, row: d.row };
+  if (d.error) { r.reason = 'Data problem in the Sheet (row ' + d.row + '): ' + d.error + '.'; return r; }
+  const tb = ctx.blockTable[d.regionid + '|' + d.charge_hours];
+  if (!tb) { r.reason = 'No stored thresholds for charge_hours = ' + d.charge_hours + ' (allowed: ' + ctx.allowedHours.join(', ') + ').'; return r; }
+  r.p75 = Number(tb.saving_p75); r.strongAt = Math.max(r.p75, CONFIG.SHIFT_MIN_SAVING); r.shareGe10 = Number(tb.share_nights_saving_ge10);
+  r.histMedian = Number(tb.saving_p50); r.nightsUsed = Number(tb.nights_used); r.histBestStart = tb.most_common_best_start;
+  let endMs = ctx.win.endMs;
+  if (r.notes.readyBy) {
+    const e = londonParts(ctx.win.endMs); const rb = londonToUtc(e.y, e.m, e.d, r.notes.readyBy.hh, r.notes.readyBy.mm);
+    endMs = Math.min(endMs, rb);
+  }
+  r.endMs = endMs;
+  const series = (ctx.live[d.regionid] || []).filter(s => s.ms >= ctx.win.plugInMs && s.ms + HALF <= endMs);
+  const k = Math.round(d.charge_hours * 2); r.k = k;
+  if (!series.length) { r.reason = 'No live forecast slots for region ' + d.regionid + ' in the charging window.'; return r; }
+  for (let i = 0; i < series.length; i++) {
+    const exp = ctx.win.plugInMs + i * HALF;
+    if (series[i].ms !== exp) { r.reason = 'The live forecast has a gap at ' + tLocal(exp) + '.'; return r; }
+  }
+  if (series.length < k) { r.reason = 'The window from ' + tLocal(ctx.win.plugInMs) + ' to ' + tLocal(endMs) + ' holds ' + series.length / 2 + ' h, less than the ' + d.charge_hours + ' h needed.'; return r; }
+  r.series = series;
+  const avgs = []; for (let i = 0; i + k <= series.length; i++) avgs.push(mean(series.slice(i, i + k).map(s => s.v)));
+  r.liveBaseline = avgs[0];
+  if (ctx.applyOverrides && d.override_live != null) { avgs[0] = d.override_live; r.overrides.live = true; }
+  let bi = 0; for (let i = 1; i < avgs.length; i++) if (avgs[i] < avgs[bi]) bi = i;
+  r.avgs = avgs; r.bi = bi; r.baseline = avgs[0]; r.best = avgs[bi]; r.saving = avgs[0] - avgs[bi];
+  r.bestStartMs = series[bi].ms; r.bestEndMs = series[bi].ms + k * HALF; r.baselineEndMs = ctx.win.plugInMs + k * HALF;
+  let capEff = d.cap_kwh; if (ctx.applyOverrides && d.override_resource != null) { capEff = d.override_resource; r.overrides.resource = true; }
+  r.capEff = capEff; r.requestedKwh = Math.max(0, Math.min(d.kwh_needed, capEff));
+  // context band: tonight's plug-in value vs same hour of week in history
+  const pp = londonParts(ctx.win.plugInMs); const h = ctx.how[d.regionid + '|' + WD[pp.wd] + '|' + pp.hh];
+  const nowVal = r.overrides.live ? d.override_live : series[0].v;
+  if (h) r.band = { label: nowVal <= Number(h.p25) ? 'Green' : (nowVal > Number(h.p75) ? 'Red' : 'Amber'), value: nowVal, p25: Number(h.p25), p50: Number(h.p50), p75: Number(h.p75), n: Number(h.n), dow: pp.wd, hour: pp.hh };
+  if (r.notes.noShift) { r.baseLevel = 'charge_now'; r.reason = 'Note NO_SHIFT applies (Rule 4): charge at plug-in time.'; }
+  else if (r.saving < CONFIG.SHIFT_MIN_SAVING) { r.baseLevel = 'charge_now'; r.reason = 'Saving ' + num(r.saving, 1) + ' g/kWh is below the ' + CONFIG.SHIFT_MIN_SAVING + ' g shift threshold (Rule 2).'; }
+  else r.baseLevel = r.saving >= r.strongAt ? 'shift_strong' : 'shift';
+  r.level = r.baseLevel;
+  return r;
+}
+function allocate(res, pool) {
+  let left = pool;
+  const cand = res.filter(r => r.baseLevel === 'shift' || r.baseLevel === 'shift_strong');
+  cand.forEach(r => { r.kgFull = Math.round(r.requestedKwh * r.saving / 100) / 10; });
+  cand.sort((a, b) => b.kgFull - a.kgFull || a.priority - b.priority || a.kwhNeeded - b.kwhNeeded || a.depot.localeCompare(b.depot));
+  cand.forEach((r, i) => {
+    r.rank = i + 1; r.tieWithPrev = i > 0 && cand[i - 1].kgFull === r.kgFull;
+    const a = Math.min(r.requestedKwh, left); r.allocKwh = a; left -= a; r.kgAvoided = a * r.saving / 1000;
+    if (a <= 0) { r.level = 'charge_now'; r.reason = r.requestedKwh <= 0 ? 'Cap is 0 kWh, so nothing can move into the pool (Rule 5).' : 'The shared pool is used up by higher-ranked depots (Rule 5).'; }
+    else if (a < r.kwhNeeded) { r.level = 'partial'; r.reason = a < r.requestedKwh ? 'Pool ran out: ' + num(a) + ' of ' + num(r.requestedKwh) + ' requested kWh allocated (Rule 5).' : 'Cap limits the shift to ' + num(a) + ' of ' + num(r.kwhNeeded) + ' kWh (Rule 5).'; }
+  });
+  return { used: pool - left, left, shifted: cand.length };
+}
+function computeAll(depots, ctx) {
+  const res = depots.map(d => computeDepot(d, ctx));
+  const alloc = allocate(res, ctx.pool);
+  const kg = res.reduce((s, r) => s + r.kgAvoided, 0);
+  return { rows: res, pool: ctx.pool, used: alloc.used, left: alloc.left, kgAvoided: kg, shifting: res.filter(r => r.level === 'shift' || r.level === 'shift_strong' || r.level === 'partial').length };
+}
+
+/* ============================== state ============================== */
+const S = { sheet: null, live: null, sum: {}, win: null, out: null, selected: null, applyOverrides: true, aiBusyUntil: 0, lastAi: 0, nowMs: null, sheetFetchedAt: null, map: null, markers: [], summaryMissing: [] };
+
+async function fetchText(url, opts) { const r = await fetch(url, opts); if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + url); return r.text(); }
+async function loadSheet() {
+  const bust = '&_=' + Date.now();
+  const urls = ['https://docs.google.com/spreadsheets/d/' + CONFIG.SHEET_ID + '/gviz/tq?tqx=out:csv&gid=' + CONFIG.SHEET_GID + bust];
+  if (CONFIG.SHEET_PUBLISHED_CSV) urls.push(CONFIG.SHEET_PUBLISHED_CSV + (CONFIG.SHEET_PUBLISHED_CSV.includes('?') ? '&' : '?') + '_=' + Date.now());
+  let err = null;
+  for (const u of urls) { try { const rows = parseCSV(await fetchText(u)); if (rows.length) return rows; err = new Error('empty Sheet'); } catch (e) { err = e; } }
+  throw err || new Error('Sheet unavailable');
+}
+async function loadSummaries() {
+  const files = { block: 'summary_block.csv', how: 'summary_hour_of_week.csv', region: 'summary_region.csv', night: 'summary_night.csv', monthly: 'summary_monthly.csv', wind: 'summary_wind.csv', season: 'summary_block_season.csv', clean: 'summary_cleanest_hour.csv', vol: 'summary_volatility.csv' };
+  const need = ['block', 'how', 'region'];
+  await Promise.all(Object.entries(files).map(async ([k, f]) => {
+    try { S.sum[k] = parseCSV(await fetchText(CONFIG.SUMMARY_BASE + f)); }
+    catch (e) { S.sum[k] = null; S.summaryMissing.push(f); if (need.includes(k)) throw new Error('Stored summary file missing: ' + f); }
+  }));
+  S.blockTable = {}; S.sum.block.forEach(r => { S.blockTable[r.regionid + '|' + Number(r.charge_hours)] = r; });
+  S.allowedHours = [...new Set(S.sum.block.map(r => Number(r.charge_hours)))].sort((a, b) => a - b);
+  S.how = {}; S.sum.how.forEach(r => { S.how[r.regionid + '|' + r.dow + '|' + r.hour] = r; });
+}
+
+/* ============================== rendering ============================== */
+function setLive(state, text) { $('#liveDot').className = 'dot' + (state === 'ok' ? '' : state === 'bad' ? ' bad' : ' off'); $('#liveText').textContent = text; }
+function banner(html, kind) { $('#banner').innerHTML = html ? '<div class="notice ' + (kind || 'warn') + '" role="alert">' + html + '</div>' : ''; }
+function pillHTML(level) { return '<span class="pill ' + level + '">' + LEVEL[level] + '</span>'; }
+function bandHTML(b) { return b ? '<span class="band ' + b.label + '"><i></i><span><b>' + b.label + '</b><br><span class="muted small">' + num(b.value) + ' vs usual ' + num(b.p25) + '–' + num(b.p75) + '</span></span></span>' : '<span class="band none"><i></i><span class="muted small">no history row</span></span>'; }
+function chip(kind, text) { return '<span class="chip ' + kind + '">' + text + '</span>'; }
+
+function render() {
+  const o = S.out, w = S.win;
+  $('#windowText').innerHTML = 'Window <b>' + dtLocal(w.plugInMs) + ' → ' + dtLocal(w.endMs) + '</b> (UK time)' + (w.late ? ' · plug-in starts now because the usual 20:00 start has passed' : '') + '. Live forecast read at <b>' + dtLocal(S.live.fetchedAtMs) + '</b>, Sheet read at <b>' + dtLocal(S.sheetFetchedAt) + '</b>.';
+  const poolPct = S.out.pool ? Math.min(100, 100 * o.used / o.pool) : 0;
+  $('#kpis').innerHTML =
+    '<div class="kpi"><div class="lab">Charging window</div><div class="val">' + tLocal(w.plugInMs) + '–' + tLocal(w.endMs) + '</div><div class="sub">UK time, ' + londonParts(w.plugInMs).wd + ' night</div></div>' +
+    '<div class="kpi"><div class="lab">Depots shifting</div><div class="val">' + o.shifting + ' of ' + o.rows.length + '</div><div class="sub">' + o.rows.filter(r => r.level === 'escalate').length + ' to escalate</div></div>' +
+    '<div class="kpi"><div class="lab">Green-window pool</div><div class="val">' + num(o.used) + ' / ' + num(o.pool) + ' <small>kWh</small></div><div class="bar"><i style="width:' + poolPct + '%"></i></div></div>' +
+    '<div class="kpi"><div class="lab">CO₂ avoided tonight</div><div class="val">' + num(o.kgAvoided, 0) + ' kg</div><div class="sub">vs charging everything at plug-in</div></div>';
+  const rows = o.rows.slice().sort((a, b) => ({ shift_strong: 0, shift: 1, partial: 2, charge_now: 3, escalate: 4 }[a.level] - { shift_strong: 0, shift: 1, partial: 2, charge_now: 3, escalate: 4 }[b.level]) || (b.kgAvoided - a.kgAvoided));
+  $('#decisionTable tbody').innerHTML = rows.map(r =>
+    '<tr class="row' + (S.selected === r.depot ? ' sel' : '') + '" data-depot="' + esc(r.depot) + '" tabindex="0" role="button" aria-label="Why ' + esc(r.depot) + '">' +
+    '<td class="depot"><b>' + esc(r.depot) + '</b><span>' + esc(r.region) + '</span></td>' +
+    '<td>' + pillHTML(r.level) + (r.overrides.live || r.overrides.resource ? ' <span class="chip sheet">rehearsal</span>' : '') + '</td>' +
+    '<td class="num">' + num(r.hours, 1).replace('.0', '') + ' h</td>' +
+    '<td class="num">' + (r.saving == null ? '–' : num(r.saving, 1)) + '</td>' +
+    '<td class="nw">' + (r.saving == null ? '–' : (r.level === 'charge_now' ? 'at plug-in ' + tLocal(S.win.plugInMs) : tLocal(r.bestStartMs))) + '</td>' +
+    '<td class="num">' + (r.level === 'escalate' ? '–' : num(r.allocKwh) + ' / ' + num(r.kwhNeeded)) + '</td>' +
+    '<td class="num">' + (r.level === 'escalate' ? '–' : num(r.kgAvoided, 1) + ' kg') + '</td>' +
+    '<td>' + bandHTML(r.band) + '</td></tr>').join('');
+  document.querySelectorAll('#decisionTable tr.row').forEach(tr => {
+    const open = () => { S.selected = tr.dataset.depot; renderWhy(S.selected, true); render(); };
+    tr.addEventListener('click', open); tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  const sel = $('#depotSelect'); const cur = sel.value;
+  sel.innerHTML = o.rows.map(r => '<option value="' + esc(r.depot) + '">' + esc(r.depot) + ' (' + esc(r.region) + ')</option>').join('');
+  if (cur) sel.value = cur;
+  renderMap(); renderWhatIf(); renderSources();
+  if (S.selected) renderWhy(S.selected, false);
+}
+
+function chartSVG(r) {
+  const s = r.series, W = 640, H = 170, L = 34, B = 26, T = 12, n = s.length; if (!n) return '';
+  const maxV = Math.max.apply(null, s.map(x => x.v).concat([r.baseline || 0])) * 1.12 || 1, bw = (W - L - 6) / n;
+  const y = v => T + (H - T - B) * (1 - v / maxV);
+  let g = '';
+  [0, .5, 1].forEach(f => { const v = maxV * f / 1.12; g += '<line x1="' + L + '" x2="' + (W - 4) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e3ece8"/><text x="' + (L - 5) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + Math.round(v) + '</text>'; });
+  s.forEach((x, i) => {
+    const inBase = i < r.k, inBest = i >= r.bi && i < r.bi + r.k;
+    const fill = inBest && inBase ? '#2a8f5b' : inBest ? '#3bb273' : inBase ? '#12304f' : '#b7c7d3';
+    g += '<rect x="' + (L + i * bw + 1) + '" y="' + y(x.v) + '" width="' + Math.max(1, bw - 2) + '" height="' + (H - B - y(x.v)) + '" fill="' + fill + '" rx="2"><title>' + tLocal(x.ms) + ': ' + num(x.v) + ' g/kWh (forecast)</title></rect>';
+    if (i % 4 === 0) g += '<text x="' + (L + i * bw + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + tLocal(x.ms) + '</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Forecast intensity by half-hour for ' + esc(r.depot) + '">' + g + '</svg>' +
+    '<div class="legend"><span><i style="background:#12304f"></i>Charge at plug-in (avg ' + num(r.baseline, 1) + ')</span><span><i style="background:#3bb273"></i>Cleanest block (avg ' + num(r.best, 1) + ')</span><span><i style="background:#b7c7d3"></i>Other half-hours</span></div>';
+}
+function whyText(r) {
+  if (r.level === 'escalate') return esc(r.reason) + ' A person should check this depot before charging.';
+  let t = esc(r.depot) + ' is at <b>' + LEVEL[r.level] + '</b>. ';
+  t += 'Starting at ' + tLocal(S.win.plugInMs) + ' a ' + num(r.hours, 1).replace('.0', '') + '-hour charge would average ' + num(r.baseline, 1) + ' g/kWh; the cleanest block of that length (' + tLocal(r.bestStartMs) + '–' + tLocal(r.bestEndMs) + ') averages ' + num(r.best, 1) + ' g/kWh. Saving: <b>' + num(r.saving, 1) + ' g/kWh</b>. ';
+  if (r.baseLevel === 'charge_now') t += esc(r.reason) + ' ';
+  else {
+    t += 'That is above the ' + CONFIG.SHIFT_MIN_SAVING + ' g threshold' + (r.baseLevel === 'shift_strong' ? ' and above this region’s historical P75 of ' + num(r.p75, 1) + ' g, a strong night' : ' but below the historical P75 of ' + num(r.p75, 1) + ' g') + ' (Rule 2). ';
+    t += 'Pool rank ' + r.rank + ' by kg CO₂ avoided' + (r.tieWithPrev ? ' (tie broken by priority, then kWh, then name)' : '') + ': ' + num(r.allocKwh) + ' of ' + num(r.kwhNeeded) + ' kWh allocated. ' + (r.level === 'partial' || r.level === 'charge_now' ? esc(r.reason) : '');
+  }
+  return t;
+}
+function renderWhy(name, scroll) {
+  const r = S.out.rows.find(x => x.depot === name); const box = $('#why'); if (!r) { box.hidden = true; return; }
+  box.hidden = false;
+  const li = (a, b) => '<li><span>' + a + '</span><span>' + b + '</span></li>';
+  let items = '';
+  items += li('Live forecast, plug-in block avg ' + chip('live', 'LIVE · NESO'), r.baseline == null ? '–' : num(r.baseline, 1) + ' g/kWh' + (r.overrides.live ? ' (rehearsal override; live was ' + num(r.liveBaseline, 1) + ')' : ''));
+  items += li('Live forecast, cleanest block avg ' + chip('live', 'LIVE · NESO'), r.best == null ? '–' : num(r.best, 1) + ' g/kWh, ' + tLocal(r.bestStartMs) + '–' + tLocal(r.bestEndMs));
+  items += li('Forecast slots used ' + chip('live', 'LIVE · NESO'), r.series.length ? r.series.length + ' half-hours, ' + tLocal(r.series[0].ms) + '–' + tLocal(r.series[r.series.length - 1].ms + HALF) + ' (read ' + dtLocal(S.live.fetchedAtMs) + ')' : '–');
+  items += li('Shift threshold ' + chip('code', 'POLICY'), CONFIG.SHIFT_MIN_SAVING + ' g/kWh');
+  if (r.p75 != null) items += li('Historical P75 saving, ' + num(r.hours, 1).replace('.0', '') + ' h blocks ' + chip('hist', 'HISTORY 2024–25'), num(r.p75, 1) + ' g/kWh (' + num(r.nightsUsed) + ' nights); median ' + num(r.histMedian, 1) + '; share of nights ≥ 10 g: ' + num(100 * r.shareGe10, 0) + '%');
+  if (r.band) items += li('Plug-in hour vs history, ' + r.band.dow + ' ' + pad(r.band.hour) + ':00 ' + chip('hist', 'HISTORY 2024–25'), r.band.label + ': ' + num(r.band.value) + ' vs P25 ' + num(r.band.p25) + ' / P50 ' + num(r.band.p50) + ' / P75 ' + num(r.band.p75));
+  items += li('Energy needed / cap ' + chip('sheet', 'SHEET'), num(r.kwhNeeded) + ' kWh / ' + (r.capEff == null ? '–' : num(r.capEff) + ' kWh') + (r.overrides.resource ? ' (rehearsal override)' : ''));
+  items += li('Priority ' + chip('sheet', 'SHEET'), r.priority);
+  items += li('Notes applied ' + chip('sheet', 'SHEET'), r.notes.applied.length ? esc(r.notes.applied.join(', ')) : 'none' + (r.notes.text ? ' (text shown, not applied: “' + esc(r.notes.text) + '”)' : ''));
+  items += li('Allocated from pool ' + chip('code', 'POLICY'), num(r.allocKwh) + ' kWh → ' + num(r.kgAvoided, 1) + ' kg CO₂ avoided');
+  box.innerHTML = '<h3 style="margin-bottom:2px">Why ' + esc(r.depot) + ' is at “' + LEVEL[r.level] + '”</h3><p class="muted small" style="margin:0 0 12px">' + esc(r.region) + ' · region ' + r.regionid + '</p>' +
+    '<div class="whygrid"><div>' + chartSVG(r) + '<p style="margin:14px 0 0">' + whyText(r) + '</p></div><div><ul class="working">' + items + '</ul></div></div>' +
+    '<div style="margin-top:14px"><button class="btn ghost sm" id="whyAiBtn">Explain in words (AI)</button></div><div id="whyAi"></div>';
+  $('#whyAiBtn').onclick = () => runAI('Why is ' + r.depot + ' at the level “' + LEVEL[r.level] + '”?', bundleFor({ focus: r.depot }), '#whyAi', $('#whyAiBtn'));
+  if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderMap() {
+  const box = $('#map'); const pts = S.out.rows.filter(r => r.lat != null && r.lon != null && !isNaN(r.lat) && !isNaN(r.lon));
+  if (!pts.length) { box.innerHTML = '<div class="mapfallback">Add lat and lon columns to the Sheet to see the map.</div>'; return; }
+  if (!window.L) { box.innerHTML = '<div class="mapfallback">The map library could not load. The table shows the same information.</div>'; return; }
+  if (!S.map) { box.innerHTML = ''; S.map = L.map('map', { scrollWheelZoom: false }).setView([54.3, -2.6], 5); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© OpenStreetMap contributors' }).addTo(S.map); }
+  S.markers.forEach(m => m.remove()); S.markers = [];
+  const col = { shift_strong: '#3bb273', shift: '#3bb273', partial: '#e8a33d', charge_now: '#12304f', escalate: '#c8504b' };
+  pts.forEach(r => {
+    const m = L.circleMarker([r.lat, r.lon], { radius: 11, color: '#fff', weight: 2, fillColor: col[r.level], fillOpacity: .95 }).addTo(S.map);
+    m.bindPopup('<b>' + esc(r.depot) + '</b><br>' + LEVEL[r.level] + (r.saving != null ? '<br>Saving ' + num(r.saving, 1) + ' g/kWh' : '') + '<br>' + num(r.allocKwh) + ' kWh from pool');
+    m.on('click', () => { S.selected = r.depot; renderWhy(r.depot, false); render(); });
+    S.markers.push(m);
+  });
+  S.map.fitBounds(L.latLngBounds(pts.map(r => [r.lat, r.lon])), { padding: [30, 30], maxZoom: 7 });
+}
+
+function renderWhatIf() {
+  const depots = S.sheet.depots, hasOv = depots.some(d => d.override_live != null || d.override_resource != null);
+  const ctx = makeCtx(false), without = computeAll(depots, ctx); const withO = S.applyOverrides ? S.out : without;
+  if (!hasOv) { $('#whatifBody').innerHTML = '<div class="notice info">No rehearsal values are set in the Sheet, so the plan above is the normal plan. Try typing <b>40</b> in override_live for London, or <b>300</b> in override_resource for Manchester, then press “Ask again”.</div>'; }
+  else {
+    let h = '<div class="notice warn"><b>Rehearsal values are in the Sheet.</b> ' + (S.applyOverrides ? 'They are applied to the plan above.' : 'They are currently ignored.') + '</div><div class="tablewrap"><table class="tbl"><thead><tr><th>Depot</th><th class="num">override_live</th><th class="num">override_resource</th><th>Without rehearsal</th><th>With rehearsal</th><th class="num">Pool kWh (with)</th></tr></thead><tbody>';
+    S.sheet.depots.forEach(d => {
+      const a = without.rows.find(r => r.depot === d.depot), b = computeAll(depots, makeCtx(true)).rows.find(r => r.depot === d.depot);
+      const chg = a.level !== b.level || Math.round(a.allocKwh) !== Math.round(b.allocKwh);
+      h += '<tr class="' + (chg ? 'changed' : '') + '"><td><b>' + esc(d.depot) + '</b></td><td class="num">' + (d.override_live == null ? '' : num(d.override_live)) + '</td><td class="num">' + (d.override_resource == null ? '' : num(d.override_resource)) + '</td><td>' + pillHTML(a.level) + '<div class="small muted">' + num(a.allocKwh) + ' kWh</div></td><td>' + pillHTML(b.level) + '<div class="small muted">' + num(b.allocKwh) + ' kWh</div></td><td class="num">' + num(b.allocKwh) + '</td></tr>';
+    });
+    h += '</tbody></table></div><p class="small muted">Highlighted rows changed because of the rehearsal values. Pool: ' + num(without.used) + ' kWh used without, ' + num(computeAll(depots, makeCtx(true)).used) + ' kWh with.</p>';
+    $('#whatifBody').innerHTML = h;
+  }
+  $('#sheetLink').innerHTML = '<a href="https://docs.google.com/spreadsheets/d/' + CONFIG.SHEET_ID + '/edit" target="_blank" rel="noopener">Open the Google Sheet</a> (fictional depot values). Normal operation: both override columns empty.';
+}
+function renderSources() {
+  const sn = CONFIG.SNAPSHOT;
+  $('#policyList').innerHTML = POLICY.map(p => '<li>' + p + '</li>').join('');
+  $('#sourcesBox').innerHTML =
+    '<div class="kv">' +
+    '<div>Live forecast</div><div>Carbon Intensity API, NESO, regional half-hourly <b>forecast</b>; ' + (S.live ? 'read ' + dtLocal(S.live.fetchedAtMs) + ', ' + S.live.slots + ' slots from ' + dtLocal(S.live.firstMs) + ' to ' + dtLocal(S.live.lastMs) : '–') + '. Updated half-hourly. CC BY 4.0. ' + (S.live ? '<span class="small muted">(' + esc(S.live.url) + ')</span>' : '') + '</div>' +
+    '<div>History (stored summary)</div><div>Same API, 14 regions, ' + sn.range + ', ' + num(sn.rows) + ' rows, downloaded ' + sn.downloaded + '. Thresholds computed once by script; the page reads only the summary, never raw rows.</div>' +
+    '<div>Depot Sheet</div><div>Google Sheet read at each question' + (S.sheetFetchedAt ? ' (last read ' + dtLocal(S.sheetFetchedAt) + ')' : '') + '. Fictional depots.</div>' +
+    '<div>Times</div><div>All times are UK local time (UTC in winter, UTC+1 in summer). Slot times from the API are UTC and are converted.</div>' +
+    '<div>Known limits</div><div>Regional history is forecast, not measured. About 0.5% of half-hours are missing at source. Two years of history only. Thresholds assume a 20:00 plug-in.</div>' +
+    '<div>AI</div><div>Google Gemini (3.5 Flash-Lite) through a private proxy; the key is never in this page. The AI explains results computed by code.</div>' +
+    (S.summaryMissing.length ? '<div>Not yet uploaded</div><div>' + esc(S.summaryMissing.join(', ')) + '</div>' : '') + '</div>';
+}
+
+/* ============================== questions ============================== */
+function makeCtx(apply) { return { live: S.live.map, win: S.win, blockTable: S.blockTable, how: S.how, allowedHours: S.allowedHours, pool: S.sheet.pool, applyOverrides: apply }; }
+function tableHTML(head, rows) { return '<div class="tablewrap"><table class="tbl"><thead><tr>' + head.map((h, i) => '<th' + (i > 0 ? ' class="num"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map((c, i) => '<td' + (i > 0 ? ' class="num"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'; }
+function needSummary(key, file) { if (!S.sum[key]) return { title: 'Summary table not uploaded yet', html: '<div class="notice warn">This question needs <b>' + file + '</b> in the summary folder. Run the analysis script and upload the file.</div>', data: null }; return null; }
+
+const PRESETS = [
+  { id: 'decision', label: 'What should we do today?' },
+  { id: 'band', label: 'Is tonight cleaner or dirtier than normal?' },
+  { id: 'gain', label: 'Which depots gain most from shifting?' },
+  { id: 'trend', label: 'Are our regions getting cleaner?' },
+  { id: 'high', label: 'Which depot has the most high-carbon periods?' },
+  { id: 'wind', label: 'How does wind change carbon?' },
+  { id: 'season', label: 'Does the best time differ in winter and summer?' }
+];
+function answerLocal(id) {
+  const rows = S.out.rows;
+  if (id === 'decision') {
+    const data = rows.map(r => ({ depot: r.depot, level: LEVEL[r.level], saving: r.saving == null ? null : +r.saving.toFixed(1), alloc: Math.round(r.allocKwh), kg: +r.kgAvoided.toFixed(1) }));
+    return { title: 'What should we do today?', html: tableHTML(['Depot', 'Decision', 'Saving g/kWh', 'Pool kWh', 'kg CO₂ avoided'], rows.map(r => [esc(r.depot), pillHTML(r.level), r.saving == null ? '–' : num(r.saving, 1), num(r.allocKwh) + ' / ' + num(r.kwhNeeded), num(r.kgAvoided, 1)])) + '<p class="small muted">Pool used: ' + num(S.out.used) + ' of ' + num(S.out.pool) + ' kWh. Source: live forecast + Sheet + stored summary, rules 2–5.</p>', data };
+  }
+  if (id === 'band') {
+    return { title: 'Is tonight cleaner or dirtier than normal?', html: tableHTML(['Depot', 'Plug-in value g/kWh', 'Normal range (P25–P75)', 'Median', 'Band'], rows.map(r => r.band ? [esc(r.depot), num(r.band.value), num(r.band.p25) + '–' + num(r.band.p75), num(r.band.p50), '<span class="band ' + r.band.label + '"><i></i><b>' + r.band.label + '</b></span>'] : [esc(r.depot), '–', '–', '–', 'no data'])) + '<p class="small muted">Live forecast at plug-in vs the same hour of the week in 2024–2025 for the same region.</p>', data: rows.filter(r => r.band).map(r => ({ depot: r.depot, value: r.band.value, p25: r.band.p25, p50: r.band.p50, p75: r.band.p75, band: r.band.label })) };
+  }
+  if (id === 'gain') {
+    const list = rows.filter(r => r.shareGe10 != null).sort((a, b) => b.shareGe10 - a.shareGe10);
+    return { title: 'Which depots gain most from shifting?', html: tableHTML(['Depot', 'Share of nights saving ≥ 10 g', 'Median saving g/kWh', 'P75 saving g/kWh', 'Usual best start'], list.map(r => [esc(r.depot) + ' <span class="muted small">(' + num(r.hours, 1).replace('.0', '') + ' h)</span>', num(100 * r.shareGe10, 0) + '%', num(r.histMedian, 1), num(r.p75, 1), r.histBestStart])) + '<p class="small muted">Stored summary, ' + num(list[0] ? list[0].nightsUsed : 0) + ' nights (2024–2025), by each depot’s own charge_hours. ' + chip('hist', 'HISTORY') + '</p>', data: list.map(r => ({ depot: r.depot, hours: r.hours, share_nights_ge10: r.shareGe10, median: r.histMedian, p75: r.p75, best_start: r.histBestStart })) };
+  }
+  if (id === 'trend') {
+    const m = needSummary('region', 'summary_region.csv'); if (m) return m;
+    const list = rows.map(r => ({ r, g: S.sum.region.find(x => +x.regionid === r.regionid) })).filter(x => x.g).sort((a, b) => (b.g.mean_2025 - b.g.mean_2024) - (a.g.mean_2025 - a.g.mean_2024));
+    return { title: 'Are our regions getting cleaner?', html: tableHTML(['Depot (region)', '2024 mean', '2025 mean', 'Change g/kWh', 'Change %'], list.map(x => [esc(x.r.depot) + ' <span class="muted small">' + esc(x.g.shortname) + '</span>', num(+x.g.mean_2024, 1), num(+x.g.mean_2025, 1), (x.g.mean_2025 - x.g.mean_2024 >= 0 ? '+' : '') + num(x.g.mean_2025 - x.g.mean_2024, 1), (+x.g.change_pct_24_to_25 >= 0 ? '+' : '') + num(+x.g.change_pct_24_to_25, 1) + '%'])) + '<p class="small muted">Average forecast intensity per region. Look at grams as well as percent: a small base makes percentages jump. ' + chip('hist', 'HISTORY') + '</p>', data: list.map(x => ({ depot: x.r.depot, mean_2024: +x.g.mean_2024, mean_2025: +x.g.mean_2025, change_g: +(x.g.mean_2025 - x.g.mean_2024).toFixed(1), change_pct: +x.g.change_pct_24_to_25 })) };
+  }
+  if (id === 'high') {
+    const m = needSummary('monthly', 'summary_monthly.csv'); if (m) return m;
+    const agg = {}; S.sum.monthly.forEach(x => { const k = x.regionid + '|' + x.year; const a = agg[k] = agg[k] || { n: 0, s: 0 }; a.n += +x.n; a.s += +x.share_above_region_p75 * +x.n; });
+    const list = rows.map(r => { const a = agg[r.regionid + '|2024'], b = agg[r.regionid + '|2025']; return a && b ? { r, s24: a.s / a.n, s25: b.s / b.n } : null; }).filter(Boolean).sort((a, b) => b.s25 - a.s25);
+    return { title: 'Which depot has the most high-carbon periods, and is it rising?', html: tableHTML(['Depot', 'High-carbon share 2024', 'High-carbon share 2025', 'Change (points)'], list.map(x => [esc(x.r.depot), num(100 * x.s24, 1) + '%', num(100 * x.s25, 1) + '%', (x.s25 >= x.s24 ? '+' : '') + num(100 * (x.s25 - x.s24), 1)])) + '<p class="small muted">“High-carbon” = half-hours above that region’s own two-year P75 (25% by definition over both years). ' + chip('hist', 'HISTORY') + '</p>', data: list.map(x => ({ depot: x.r.depot, share_2024: +x.s24.toFixed(3), share_2025: +x.s25.toFixed(3) })) };
+  }
+  if (id === 'wind') {
+    const m = needSummary('wind', 'summary_wind.csv'); if (m) return m;
+    const list = rows.map(r => ({ r, w: S.sum.wind.find(x => +x.regionid === r.regionid) })).filter(x => x.w);
+    return { title: 'How does wind change carbon?', html: tableHTML(['Depot', 'Correlation (wind share vs intensity)', 'Avg when wind &lt; 10%', 'Avg when 10–30%', 'Avg when ≥ 30%'], list.map(x => [esc(x.r.depot), num(+x.w.corr_wind_share_vs_intensity, 2), num(+x.w.wind_lt10_mean, 0), num(+x.w.wind_10to30_mean, 0), num(+x.w.wind_ge30_mean, 0)])) + '<p class="small muted">Share of the regional generation mix that is wind versus forecast intensity (g/kWh). Correlation shows association, not cause. ' + chip('hist', 'HISTORY') + '</p>', data: list.map(x => ({ depot: x.r.depot, corr: +x.w.corr_wind_share_vs_intensity, wind_lt10: +x.w.wind_lt10_mean, wind_10_30: +x.w.wind_10to30_mean, wind_ge30: +x.w.wind_ge30_mean })) };
+  }
+  if (id === 'season') {
+    const m = needSummary('season', 'summary_block_season.csv'); if (m) return m;
+    const get = (r, s) => S.sum.season.find(x => +x.regionid === r.regionid && x.season === s && Number(x.charge_hours) === r.hours);
+    const list = rows.map(r => ({ r, w: get(r, 'winter'), s: get(r, 'summer'), a: get(r, 'all') })).filter(x => x.w && x.s);
+    return { title: 'Does the best charging time differ in winter and summer?', html: tableHTML(['Depot', 'Winter: best start', 'Winter median saving', 'Summer: best start', 'Summer median saving'], list.map(x => [esc(x.r.depot), x.w.most_common_best_start, num(+x.w.saving_p50, 1), x.s.most_common_best_start, num(+x.s.saving_p50, 1)])) + '<p class="small muted">Winter = Nov–Feb, summer = May–Aug, by the date the night starts; each depot’s own charge_hours. ' + chip('hist', 'HISTORY') + '</p>', data: list.map(x => ({ depot: x.r.depot, winter_best_start: x.w.most_common_best_start, winter_median: +x.w.saving_p50, summer_best_start: x.s.most_common_best_start, summer_median: +x.s.saving_p50 })) };
+  }
+  return null;
+}
+const OOS_RE = /\b(price|prices|cost|costs|tariff|tariffs|money|bill|bills|invoice|battery|degrad\w*|warrant\w*|insurance|legal|law|contract|grid connection|connection upgrade|substation|maintenance|repair|driver|drivers|salary|hiring|recruit\w*|solar|stock market|share price|recipe|football|lottery|weather)\b|£|€|\$/i;
+function routeQuestion(q) {
+  const s = q.toLowerCase();
+  if (OOS_RE.test(s)) return { type: 'oos' };
+  const depot = S.out.rows.find(r => s.includes(r.depot.toLowerCase()));
+  if (/\b(why|reason|explain)\b/.test(s) && depot) return { type: 'why', depot: depot.depot };
+  if (/what if|override|rehears|suppose|simulate/.test(s)) return { type: 'whatif' };
+  if (/\bwind\b/.test(s)) return { type: 'preset', id: 'wind' };
+  if (/season|summer|winter/.test(s)) return { type: 'preset', id: 'season' };
+  if (/trend|rising|increas|decreas|cleaner|dirtier|getting|2024|2025/.test(s) && !/tonight|today/.test(s)) return { type: 'preset', id: /high|most/.test(s) ? 'high' : 'trend' };
+  if (/high.?carbon|most .*(period|dirty|high)/.test(s)) return { type: 'preset', id: 'high' };
+  if (/gain|saving|benefit|worth|how often/.test(s)) return { type: 'preset', id: 'gain' };
+  if (/normal|usual|typical|unusual|compared/.test(s)) return { type: 'preset', id: 'band' };
+  if (/what should|today|tonight|decision|plan|should we|shift/.test(s)) return { type: 'preset', id: 'decision' };
+  return { type: 'general' };
+}
+
+/* ---- AI ---- */
+function bundleFor(opts) {
+  opts = opts || {};
+  const o = S.out, w = S.win;
+  const dep = o.rows.map(r => ({
+    depot: r.depot, region: r.region, decision: LEVEL[r.level], reason: r.reason || undefined, charge_hours: r.hours, kwh_needed: r.kwhNeeded,
+    plug_in_block_avg_g: r.baseline == null ? null : +r.baseline.toFixed(1), cleanest_block_avg_g: r.best == null ? null : +r.best.toFixed(1),
+    saving_g_per_kwh: r.saving == null ? null : +r.saving.toFixed(1), cleanest_block_local: r.bestStartMs ? tLocal(r.bestStartMs) + '-' + tLocal(r.bestEndMs) : null,
+    historical_p75_saving_g: r.p75 == null ? null : +r.p75.toFixed(1), share_of_nights_saving_ge10: r.shareGe10 == null ? null : +r.shareGe10.toFixed(2),
+    pool_rank: r.rank || null, allocated_kwh: Math.round(r.allocKwh), kg_co2_avoided: +r.kgAvoided.toFixed(1),
+    context_band: r.band ? r.band.label + ' (' + Math.round(r.band.value) + ' vs P25 ' + Math.round(r.band.p25) + ', P75 ' + Math.round(r.band.p75) + ')' : null,
+    notes_applied: r.notes.applied, note_text: r.notes.text || undefined, rehearsal_overrides_applied: (r.overrides.live || r.overrides.resource) ? r.overrides : undefined
+  }));
+  const res = {
+    context: { window_uk_time: dtLocal(w.plugInMs) + ' to ' + dtLocal(w.endMs), live_source: 'NESO Carbon Intensity API regional forecast, read ' + dtLocal(S.live.fetchedAtMs) + ' UK time',
+      history: 'stored summary of 488,558 half-hour rows, 2024-01-01 to 2025-12-31 (forecast values, not measured actuals)', units: 'gCO2/kWh', shift_threshold_g: CONFIG.SHIFT_MIN_SAVING, pool_kwh: o.pool, pool_used_kwh: Math.round(o.used), total_kg_co2_avoided: +o.kgAvoided.toFixed(1) },
+    depots: opts.focus ? dep.filter(d => d.depot === opts.focus) : dep
+  };
+  if (opts.focus) res.other_depots_summary = dep.filter(d => d.depot !== opts.focus).map(d => ({ depot: d.depot, decision: d.decision, allocated_kwh: d.allocated_kwh, kg: d.kg_co2_avoided }));
+  if (opts.extra) res.answer_table = opts.extra;
+  return res;
+}
+function mdLite(t) {
+  const lines = esc(t).split('\n'); let out = '', inList = false;
+  for (const l of lines) {
+    const m = /^\s*[*-]\s+(.*)$/.exec(l);
+    if (m) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + m[1] + '</li>'; }
+    else { if (inList) { out += '</ul>'; inList = false; } if (l.trim()) out += '<p style="margin:.4em 0">' + l + '</p>'; }
+  }
+  if (inList) out += '</ul>';
+  return out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+let cooldownTimer = null;
+function setAiButtons(disabled, label) { document.querySelectorAll('#whyAiBtn,#explainAllBtn,#askBtn,.aiBtn').forEach(b => { b.disabled = disabled; }); }
+function startCooldown(sec) {
+  S.aiBusyUntil = Date.now() + sec * 1000; setAiButtons(true);
+  clearInterval(cooldownTimer);
+  cooldownTimer = setInterval(() => { if (Date.now() >= S.aiBusyUntil) { clearInterval(cooldownTimer); setAiButtons(false); } }, 500);
+}
+async function runAI(question, bundle, targetSel, btn) {
+  const target = $(targetSel);
+  if (Date.now() < S.aiBusyUntil) { target.innerHTML = '<div class="notice warn">The AI is cooling down. Please wait a few seconds and try again. The decisions are unaffected.</div>'; return; }
+  if (Date.now() - S.lastAi < CONFIG.AI_MIN_GAP_MS) { target.innerHTML = '<div class="notice info">One moment: please wait a couple of seconds between AI questions.</div>'; return; }
+  S.lastAi = Date.now();
+  target.innerHTML = '<div class="explain"><h4>AI explanation</h4><div class="skeleton"></div><div class="skeleton" style="width:70%"></div></div>';
+  setAiButtons(true);
+  try {
+    const r = await fetch(CONFIG.AI_URL, { method: 'POST', body: JSON.stringify({ question: question.slice(0, 480), results: bundle, policy: POLICY_TEXT }) });
+    const j = await r.json();
+    if (j.ok) {
+      target.innerHTML = '<div class="explain"><h4>AI explanation ' + (j.cached ? chip('code', 'CACHED') : '') + '</h4><div class="ai-out">' + mdLite(j.answer) + '</div><p class="small muted" style="margin:8px 0 0">The numbers above were calculated by code; the AI only explains them. AI can make mistakes; a person makes the final decision.</p></div>';
+      setAiButtons(false);
+    } else {
+      const wait = j.retry_after_seconds || (j.error === 'rate_limit_day' ? 0 : 10);
+      target.innerHTML = '<div class="notice warn"><b>AI explanation unavailable.</b> ' + esc(j.message || 'Please try again later.') + '</div>';
+      if (wait > 0) startCooldown(Math.min(wait, 90)); else setAiButtons(false);
+    }
+  } catch (e) {
+    target.innerHTML = '<div class="notice warn"><b>AI explanation unavailable.</b> The AI service could not be reached. The numbers and decisions on this page are calculated by code and are unaffected.</div>';
+    setAiButtons(false);
+  }
+}
+function showAnswer(a, question, extra) {
+  const box = $('#answer');
+  box.innerHTML = '<div class="card" style="box-shadow:none;background:var(--paper)"><div class="ans-title">' + esc(a.title) + '</div><div style="margin-top:10px"><div class="small muted" style="margin-bottom:4px"><b>Computed by code</b></div>' + a.html + '</div>' +
+    (a.data ? '<div style="margin-top:12px"><button class="btn ghost sm aiBtn" id="aiAnsBtn">Explain in words (AI)</button></div>' : '') + '<div id="ansAi"></div></div>';
+  const b = $('#aiAnsBtn'); if (b) b.onclick = () => runAI(question, bundleFor({ extra: a.data }), '#ansAi', b);
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function ask(question) {
+  if (!S.out) return;
+  const route = routeQuestion(question);
+  if (route.type === 'oos') {
+    $('#answer').innerHTML = '<div class="card" style="box-shadow:none;background:var(--paper)"><div class="ans-title">Out of scope</div><p>This tool only decides <b>when</b> to charge to use cleaner electricity. Questions about prices, tariffs, battery health, site connections, maintenance, staffing or the weather are not covered (Policy rule 6), and the data here cannot answer them. Please ask Finance (cost and tariffs), Facilities (connections and maintenance) or the network operator (local peaks).</p></div>';
+    return;
+  }
+  if (route.type === 'why') { S.selected = route.depot; $('#depotSelect').value = route.depot; renderWhy(route.depot, false); render(); const r = S.out.rows.find(x => x.depot === route.depot); showAnswer({ title: 'Why is ' + route.depot + ' at that level?', html: '<p>' + whyText(r) + '</p>', data: [{ depot: r.depot }] }, question); return; }
+  if (route.type === 'whatif') { $('#answer').innerHTML = '<div class="notice info">To run a what-if, type a value into <b>override_live</b> or <b>override_resource</b> in the Google Sheet and press “Ask again”. The <a href="#whatif">What-if rehearsal</a> section shows the plan before and after.</div>'; return; }
+  if (route.type === 'preset') { showAnswer(answerLocal(route.id), question); return; }
+  // general: send everything compact to the AI and let it say when the data cannot answer
+  $('#answer').innerHTML = '<div class="card" style="box-shadow:none;background:var(--paper)"><div class="ans-title">Your question</div><p class="muted small">No ready-made table matches this question, so the AI is given tonight’s results and the policy. If they cannot answer it, it should say so.</p><div id="ansAi"></div></div>';
+  runAI(question, bundleFor(), '#ansAi', null);
+}
+
+/* ============================== boot ============================== */
+let loading = false;
+async function refresh(first) {
+  if (loading) return; loading = true; $('#refreshBtn').disabled = true; setLive('off', 'Reading Sheet + live data…');
+  try {
+    S.nowMs = Date.now();
+    const jobs = [loadSheet().then(rows => { S.sheetRows = rows; S.sheetFetchedAt = Date.now(); }), fetchLive(S.nowMs).then(l => { S.live = l; })];
+    if (first) jobs.push(loadSummaries());
+    const results = await Promise.allSettled(jobs);
+    const failed = results.filter(r => r.status === 'rejected').map(r => r.reason && r.reason.message || String(r.reason));
+    if (failed.length) {
+      const msg = failed.join(' · ');
+      banner('<b>Some data could not be read.</b> ' + esc(msg) + '. If the Sheet or the live source is down, the plan cannot be calculated; try “Ask again” in a minute.', 'err');
+      setLive('bad', 'Data unavailable'); return;
+    }
+    S.sheet = normaliseSheet(S.sheetRows); S.win = nightWindow(S.nowMs);
+    S.out = computeAll(S.sheet.depots, makeCtx(S.applyOverrides));
+    const notes = [].concat(S.sheet.problems, S.sheet.poolWarn ? [S.sheet.poolWarn] : []);
+    banner(notes.length ? '<b>Check the Sheet:</b> ' + notes.map(esc).join(' ') : '', notes.length ? 'warn' : '');
+    render(); setLive('ok', 'Live · ' + tLocal(S.live.fetchedAtMs) + ' UK');
+    if (first) { if (!S.selected && S.out.rows.length) { S.selected = null; } }
+  } catch (e) { banner('<b>Something went wrong:</b> ' + esc(e.message), 'err'); setLive('bad', 'Error'); }
+  finally { loading = false; $('#refreshBtn').disabled = false; }
+}
+function init() {
+  $('#chips').innerHTML = PRESETS.map(p => '<button class="qchip" data-id="' + p.id + '">' + esc(p.label) + '</button>').join('');
+  document.querySelectorAll('.qchip').forEach(b => b.addEventListener('click', () => { if (!S.out) return; const p = PRESETS.find(x => x.id === b.dataset.id); showAnswer(answerLocal(p.id), p.label); }));
+  $('#refreshBtn').addEventListener('click', () => refresh(false));
+  $('#explainAllBtn').addEventListener('click', e => runAI('Explain tonight’s plan for the whole fleet in plain language: who shifts, who charges now, and why.', bundleFor(), '#allExplain', e.target));
+  $('#whyBtn').addEventListener('click', () => { const d = $('#depotSelect').value; if (!d) return; S.selected = d; renderWhy(d, true); render(); const r = S.out.rows.find(x => x.depot === d); showAnswer({ title: 'Why is ' + d + ' at that level?', html: '<p>' + whyText(r) + '</p>', data: [{ depot: d }] }, 'Why is ' + d + ' at that level?'); });
+  $('#askBtn').addEventListener('click', () => { const q = $('#freeQ').value.trim(); if (q) ask(q); });
+  $('#freeQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const q = e.target.value.trim(); if (q) ask(q); } });
+  $('#applyOverrides').addEventListener('change', e => { S.applyOverrides = e.target.checked; if (S.sheet) { S.out = computeAll(S.sheet.depots, makeCtx(S.applyOverrides)); render(); } });
+  renderSources();
+  refresh(true);
+}
+window.GW = { parseCSV, normaliseSheet, parseNotes, parseLive, computeDepot, computeAll, allocate, nightWindow, londonParts, londonToUtc, routeQuestion, CONFIG, S };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>
