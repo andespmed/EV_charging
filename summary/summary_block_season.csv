@@ -1,0 +1,225 @@
+regionid,shortname,season,charge_hours,nights_used,saving_p50,saving_p75,share_nights_saving_ge10,most_common_best_start
+1,North Scotland,all,2,723,0.0,8.4,0.2337,20:00
+1,North Scotland,all,4,723,0.0,2.5,0.1784,20:00
+1,North Scotland,all,5,723,0.0,1.4,0.148,20:00
+1,North Scotland,all,6,723,0.0,1.0,0.1328,20:00
+1,North Scotland,shoulder,2,244,0.0,4.1,0.2049,20:00
+1,North Scotland,shoulder,4,244,0.0,1.4,0.1557,20:00
+1,North Scotland,shoulder,5,244,0.0,0.5,0.127,20:00
+1,North Scotland,shoulder,6,244,0.0,0.2,0.1189,20:00
+1,North Scotland,summer,2,244,0.0,2.5,0.1926,20:00
+1,North Scotland,summer,4,244,0.0,1.5,0.1393,20:00
+1,North Scotland,summer,5,244,0.0,0.7,0.1148,20:00
+1,North Scotland,summer,6,244,0.0,0.5,0.1107,20:00
+1,North Scotland,winter,2,235,0.0,15.8,0.3064,20:00
+1,North Scotland,winter,4,235,0.0,9.4,0.2426,20:00
+1,North Scotland,winter,5,235,0.0,6.6,0.2043,20:00
+1,North Scotland,winter,6,235,0.0,5.5,0.1702,20:00
+2,South Scotland,all,2,723,2.2,10.8,0.2683,20:00
+2,South Scotland,all,4,723,1.1,6.4,0.184,20:00
+2,South Scotland,all,5,723,0.7,4.9,0.1604,20:00
+2,South Scotland,all,6,723,0.5,3.9,0.1314,20:00
+2,South Scotland,shoulder,2,244,1.2,8.1,0.2213,20:00
+2,South Scotland,shoulder,4,244,0.6,4.4,0.1475,20:00
+2,South Scotland,shoulder,5,244,0.4,3.5,0.1352,20:00
+2,South Scotland,shoulder,6,244,0.2,2.9,0.1107,20:00
+2,South Scotland,summer,2,244,4.2,11.8,0.2992,20:00
+2,South Scotland,summer,4,244,1.9,7.4,0.1762,20:00
+2,South Scotland,summer,5,244,1.3,5.7,0.1516,20:00
+2,South Scotland,summer,6,244,0.8,4.4,0.1189,20:00
+2,South Scotland,winter,2,235,2.5,11.4,0.2851,20:00
+2,South Scotland,winter,4,235,1.0,6.8,0.2298,20:00
+2,South Scotland,winter,5,235,0.8,5.0,0.1957,20:00
+2,South Scotland,winter,6,235,0.5,4.0,0.166,20:00
+3,North West England,all,2,723,24.2,45.4,0.7234,22:30
+3,North West England,all,4,723,13.5,28.0,0.5851,03:00
+3,North West England,all,5,723,10.1,22.4,0.5035,02:00
+3,North West England,all,6,723,8.1,18.2,0.4343,01:00
+3,North West England,shoulder,2,244,26.0,51.3,0.709,23:00
+3,North West England,shoulder,4,244,13.8,29.7,0.582,00:30
+3,North West England,shoulder,5,244,10.1,24.3,0.5082,00:30
+3,North West England,shoulder,6,244,7.8,18.5,0.4221,20:00
+3,North West England,summer,2,244,26.0,44.6,0.7623,05:00
+3,North West England,summer,4,244,16.2,30.0,0.6639,03:00
+3,North West England,summer,5,244,12.4,23.8,0.5574,02:00
+3,North West England,summer,6,244,9.7,18.9,0.4959,01:00
+3,North West England,winter,2,235,21.0,41.2,0.6979,23:30
+3,North West England,winter,4,235,10.9,24.8,0.5064,20:00
+3,North West England,winter,5,235,8.2,19.7,0.4426,20:00
+3,North West England,winter,6,235,6.3,15.4,0.383,20:00
+4,North East England,all,2,723,2.8,8.0,0.2185,20:00
+4,North East England,all,4,723,1.2,4.9,0.1355,20:00
+4,North East England,all,5,723,0.9,3.8,0.1037,20:00
+4,North East England,all,6,723,0.6,3.0,0.083,20:00
+4,North East England,shoulder,2,244,3.0,9.8,0.25,20:00
+4,North East England,shoulder,4,244,1.5,5.8,0.1721,20:00
+4,North East England,shoulder,5,244,1.2,4.6,0.127,20:00
+4,North East England,shoulder,6,244,1.0,3.5,0.0984,20:00
+4,North East England,summer,2,244,2.0,4.8,0.1189,20:00
+4,North East England,summer,4,244,0.8,2.9,0.0615,20:00
+4,North East England,summer,5,244,0.5,2.3,0.041,20:00
+4,North East England,summer,6,244,0.2,1.8,0.0328,20:00
+4,North East England,winter,2,235,3.8,11.8,0.2894,20:00
+4,North East England,winter,4,235,1.6,6.4,0.1745,20:00
+4,North East England,winter,5,235,1.0,5.0,0.1447,20:00
+4,North East England,winter,6,235,0.8,4.0,0.1191,20:00
+5,Yorkshire,all,2,723,42.2,67.0,0.9018,05:00
+5,Yorkshire,all,4,723,24.1,42.8,0.7635,03:00
+5,Yorkshire,all,5,723,19.4,34.0,0.6846,02:00
+5,Yorkshire,all,6,723,15.4,27.3,0.6127,01:00
+5,Yorkshire,shoulder,2,244,42.8,62.4,0.8811,22:30
+5,Yorkshire,shoulder,4,244,21.8,38.1,0.7295,00:30
+5,Yorkshire,shoulder,5,244,16.1,29.5,0.6393,02:00
+5,Yorkshire,shoulder,6,244,12.0,22.4,0.5615,22:30
+5,Yorkshire,summer,2,244,52.9,74.2,0.9385,05:00
+5,Yorkshire,summer,4,244,36.5,52.4,0.873,03:00
+5,Yorkshire,summer,5,244,29.1,42.4,0.8197,02:00
+5,Yorkshire,summer,6,244,22.8,34.8,0.7541,01:00
+5,Yorkshire,winter,2,235,33.0,56.4,0.8851,02:30
+5,Yorkshire,winter,4,235,18.8,34.5,0.6851,03:00
+5,Yorkshire,winter,5,235,14.6,26.8,0.5915,23:30
+5,Yorkshire,winter,6,235,11.0,21.3,0.5191,01:00
+6,North Wales & Merseyside,all,2,723,48.8,93.8,0.8409,22:30
+6,North Wales & Merseyside,all,4,723,28.0,61.1,0.7483,03:00
+6,North Wales & Merseyside,all,5,723,21.9,48.8,0.6957,02:00
+6,North Wales & Merseyside,all,6,723,16.5,38.5,0.6362,01:00
+6,North Wales & Merseyside,shoulder,2,244,47.8,111.4,0.8607,01:00
+6,North Wales & Merseyside,shoulder,4,244,28.2,65.3,0.7541,00:30
+6,North Wales & Merseyside,shoulder,5,244,22.9,52.0,0.7008,02:00
+6,North Wales & Merseyside,shoulder,6,244,17.5,40.4,0.627,01:00
+6,North Wales & Merseyside,summer,2,244,49.4,86.1,0.877,05:00
+6,North Wales & Merseyside,summer,4,244,30.2,59.6,0.8033,03:00
+6,North Wales & Merseyside,summer,5,244,24.0,49.2,0.7418,02:00
+6,North Wales & Merseyside,summer,6,244,19.0,38.7,0.7008,01:00
+6,North Wales & Merseyside,winter,2,235,48.8,92.6,0.783,23:30
+6,North Wales & Merseyside,winter,4,235,25.4,59.8,0.6851,23:30
+6,North Wales & Merseyside,winter,5,235,19.6,45.7,0.6426,02:00
+6,North Wales & Merseyside,winter,6,235,14.4,34.5,0.5787,01:00
+7,South Wales,all,2,723,82.8,153.6,0.8257,23:30
+7,South Wales,all,4,723,44.8,102.4,0.7621,03:00
+7,South Wales,all,5,723,33.7,81.0,0.7192,02:00
+7,South Wales,all,6,723,25.9,63.8,0.6611,01:00
+7,South Wales,shoulder,2,244,80.8,141.9,0.8197,22:30
+7,South Wales,shoulder,4,244,35.8,87.6,0.7336,03:00
+7,South Wales,shoulder,5,244,24.9,67.0,0.668,02:00
+7,South Wales,shoulder,6,244,17.4,51.9,0.5902,01:00
+7,South Wales,summer,2,244,88.5,158.1,0.8443,05:00
+7,South Wales,summer,4,244,53.4,114.5,0.8033,03:00
+7,South Wales,summer,5,244,42.7,87.6,0.75,02:00
+7,South Wales,summer,6,244,32.8,70.2,0.709,01:00
+7,South Wales,winter,2,235,76.0,163.5,0.8128,23:30
+7,South Wales,winter,4,235,44.5,102.4,0.7489,20:00
+7,South Wales,winter,5,235,34.6,81.9,0.7404,02:00
+7,South Wales,winter,6,235,26.6,63.2,0.6851,23:30
+8,West Midlands,all,2,723,54.8,92.4,0.8617,05:00
+8,West Midlands,all,4,723,32.6,59.9,0.7635,03:00
+8,West Midlands,all,5,723,25.1,47.6,0.7137,02:00
+8,West Midlands,all,6,723,19.4,38.6,0.6611,01:00
+8,West Midlands,shoulder,2,244,53.5,104.1,0.8525,03:00
+8,West Midlands,shoulder,4,244,29.8,62.6,0.7295,22:30
+8,West Midlands,shoulder,5,244,22.8,47.6,0.668,00:30
+8,West Midlands,shoulder,6,244,17.6,39.4,0.6107,22:30
+8,West Midlands,summer,2,244,53.1,85.0,0.8934,05:00
+8,West Midlands,summer,4,244,35.4,57.4,0.8238,03:00
+8,West Midlands,summer,5,244,28.1,46.9,0.7746,02:00
+8,West Midlands,summer,6,244,21.0,38.0,0.7213,01:00
+8,West Midlands,winter,2,235,57.8,94.4,0.8383,03:00
+8,West Midlands,winter,4,235,30.6,60.7,0.7362,23:30
+8,West Midlands,winter,5,235,24.3,47.7,0.6979,23:30
+8,West Midlands,winter,6,235,19.2,36.8,0.6511,23:00
+9,East Midlands,all,2,723,64.5,98.5,0.9308,03:00
+9,East Midlands,all,4,723,37.9,64.4,0.8562,03:00
+9,East Midlands,all,5,723,29.6,51.0,0.7953,02:00
+9,East Midlands,all,6,723,23.0,40.9,0.7386,01:00
+9,East Midlands,shoulder,2,244,62.9,102.4,0.9221,23:00
+9,East Midlands,shoulder,4,244,34.5,60.6,0.8279,23:00
+9,East Midlands,shoulder,5,244,26.8,48.2,0.7541,23:00
+9,East Midlands,shoulder,6,244,20.1,39.2,0.7008,22:30
+9,East Midlands,summer,2,244,65.8,99.8,0.918,05:00
+9,East Midlands,summer,4,244,44.9,67.4,0.8607,03:00
+9,East Midlands,summer,5,244,34.8,55.4,0.7992,02:00
+9,East Midlands,summer,6,244,27.5,45.1,0.7623,01:00
+9,East Midlands,winter,2,235,65.0,94.6,0.9532,03:00
+9,East Midlands,winter,4,235,36.2,58.8,0.8809,23:30
+9,East Midlands,winter,5,235,27.5,46.1,0.834,22:30
+9,East Midlands,winter,6,235,20.4,38.1,0.7532,22:30
+10,East England,all,2,723,50.2,80.4,0.8935,03:30
+10,East England,all,4,723,30.1,53.4,0.7911,03:00
+10,East England,all,5,723,23.7,42.9,0.7289,02:00
+10,East England,all,6,723,18.3,34.0,0.668,01:00
+10,East England,shoulder,2,244,48.8,76.4,0.8607,03:30
+10,East England,shoulder,4,244,27.9,48.7,0.7623,03:00
+10,East England,shoulder,5,244,22.0,39.6,0.7172,02:00
+10,East England,shoulder,6,244,16.6,32.3,0.6721,01:00
+10,East England,summer,2,244,57.9,86.2,0.9262,05:00
+10,East England,summer,4,244,37.1,62.3,0.8852,03:00
+10,East England,summer,5,244,29.1,49.3,0.8238,02:00
+10,East England,summer,6,244,23.6,39.6,0.7623,01:00
+10,East England,winter,2,235,42.2,73.6,0.8936,03:30
+10,East England,winter,4,235,23.6,45.5,0.7234,03:00
+10,East England,winter,5,235,18.5,38.4,0.6426,02:00
+10,East England,winter,6,235,14.9,30.2,0.566,01:00
+11,South West England,all,2,723,38.2,76.6,0.7317,20:00
+11,South West England,all,4,723,20.8,50.8,0.6196,20:00
+11,South West England,all,5,723,15.2,40.1,0.5795,20:00
+11,South West England,all,6,723,11.0,30.9,0.5173,20:00
+11,South West England,shoulder,2,244,47.9,81.7,0.7828,20:00
+11,South West England,shoulder,4,244,25.6,53.9,0.6475,20:00
+11,South West England,shoulder,5,244,19.1,43.2,0.5943,20:00
+11,South West England,shoulder,6,244,13.7,31.8,0.5369,20:00
+11,South West England,summer,2,244,27.0,65.2,0.627,05:00
+11,South West England,summer,4,244,13.6,44.6,0.5369,03:00
+11,South West England,summer,5,244,11.1,36.8,0.5123,02:00
+11,South West England,summer,6,244,7.2,28.2,0.4631,01:00
+11,South West England,winter,2,235,46.2,79.1,0.7872,21:30
+11,South West England,winter,4,235,22.6,52.1,0.6766,20:00
+11,South West England,winter,5,235,17.3,39.4,0.634,20:00
+11,South West England,winter,6,235,12.2,30.3,0.5532,20:00
+12,South England,all,2,723,48.2,76.8,0.8824,05:00
+12,South England,all,4,723,27.9,49.6,0.7732,03:00
+12,South England,all,5,723,21.6,39.4,0.7109,02:00
+12,South England,all,6,723,16.6,31.3,0.6501,01:00
+12,South England,shoulder,2,244,48.1,77.0,0.8607,01:30
+12,South England,shoulder,4,244,27.0,46.6,0.75,00:30
+12,South England,shoulder,5,244,20.4,37.8,0.6926,22:30
+12,South England,shoulder,6,244,15.4,28.9,0.6311,22:30
+12,South England,summer,2,244,50.5,76.1,0.8852,05:00
+12,South England,summer,4,244,33.7,56.3,0.8074,03:00
+12,South England,summer,5,244,25.5,45.4,0.75,02:00
+12,South England,summer,6,244,19.5,34.9,0.7049,01:00
+12,South England,winter,2,235,45.8,76.4,0.9021,02:30
+12,South England,winter,4,235,26.4,46.4,0.7617,23:30
+12,South England,winter,5,235,19.3,37.3,0.6894,23:30
+12,South England,winter,6,235,15.1,29.2,0.6128,22:30
+13,London,all,2,723,47.0,70.0,0.9184,22:30
+13,London,all,4,723,29.1,46.8,0.8022,01:30
+13,London,all,5,723,22.7,37.3,0.7566,02:00
+13,London,all,6,723,17.8,30.2,0.6902,01:00
+13,London,shoulder,2,244,46.2,66.6,0.9385,02:30
+13,London,shoulder,4,244,27.9,43.3,0.8156,22:30
+13,London,shoulder,5,244,21.6,34.9,0.7664,23:30
+13,London,shoulder,6,244,16.1,27.8,0.7049,22:30
+13,London,summer,2,244,53.2,80.3,0.9303,00:30
+13,London,summer,4,244,33.3,56.5,0.8443,03:00
+13,London,summer,5,244,26.6,45.6,0.8074,02:00
+13,London,summer,6,244,21.1,34.5,0.75,01:00
+13,London,winter,2,235,42.5,66.9,0.8851,03:30
+13,London,winter,4,235,25.4,42.4,0.7447,01:30
+13,London,winter,5,235,19.5,34.4,0.6936,02:00
+13,London,winter,6,235,14.5,26.2,0.6128,01:00
+14,South East England,all,2,723,48.0,77.0,0.8893,00:30
+14,South East England,all,4,723,29.5,52.1,0.7649,03:00
+14,South East England,all,5,723,22.6,42.1,0.7095,02:00
+14,South East England,all,6,723,16.9,34.1,0.6473,01:00
+14,South East England,shoulder,2,244,47.0,71.0,0.918,01:30
+14,South East England,shoulder,4,244,28.7,45.9,0.7869,00:30
+14,South East England,shoulder,5,244,22.4,36.2,0.7172,23:30
+14,South East England,shoulder,6,244,15.6,28.2,0.6557,22:30
+14,South East England,summer,2,244,53.6,87.8,0.9098,05:00
+14,South East England,summer,4,244,35.9,64.7,0.7992,03:00
+14,South East England,summer,5,244,27.4,50.4,0.75,02:00
+14,South East England,summer,6,244,22.0,38.8,0.7131,01:00
+14,South East England,winter,2,235,40.5,71.0,0.8383,03:00
+14,South East England,winter,4,235,25.1,50.2,0.7064,20:00
+14,South East England,winter,5,235,19.1,41.1,0.6596,23:30
+14,South East England,winter,6,235,12.8,32.2,0.5702,22:30

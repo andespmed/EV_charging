@@ -1,0 +1,15 @@
+regionid,shortname,mean,complete_days,incomplete_days_skipped,mean_daily_range,median_daily_range,range_to_mean_ratio
+1,North Scotland,37.6,722,7,64.0,8.0,1.7
+2,South Scotland,22.1,722,7,37.0,21.0,1.67
+3,North West England,50.5,722,7,66.0,62.0,1.31
+4,North East England,24.9,722,7,31.1,16.0,1.25
+5,Yorkshire,143.5,722,7,101.9,100.0,0.71
+6,North Wales & Merseyside,82.3,722,7,124.6,114.0,1.51
+7,South Wales,251.8,722,7,204.8,219.0,0.81
+8,West Midlands,127.3,722,7,141.6,142.0,1.11
+9,East Midlands,198.7,722,7,166.6,164.5,0.84
+10,East England,110.3,722,7,122.6,117.0,1.11
+11,South West England,231.2,722,7,237.4,246.0,1.03
+12,South England,187.1,722,7,143.7,142.5,0.77
+13,London,132.0,722,7,117.0,112.0,0.89
+14,South East England,146.4,722,7,129.1,125.0,0.88

@@ -1,0 +1,57 @@
+regionid,shortname,season,cleanest_hour_day,median_at_cleanest_day,cleanest_hour_night_window,median_at_cleanest_night,median_at_20h
+1,North Scotland,winter,0,0.0,0,0.0,0.0
+1,North Scotland,shoulder,0,0.0,0,0.0,0.0
+1,North Scotland,summer,0,0.0,0,0.0,0.0
+1,North Scotland,all,0,0.0,0,0.0,0.0
+2,South Scotland,winter,22,9.0,22,9.0,11.0
+2,South Scotland,shoulder,0,4.0,0,4.0,5.0
+2,South Scotland,summer,0,9.0,0,9.0,14.0
+2,South Scotland,all,23,7.5,23,7.5,10.0
+3,North West England,winter,3,21.0,3,21.0,56.0
+3,North West England,shoulder,1,23.0,1,23.0,51.0
+3,North West England,summer,14,22.0,2,25.0,51.0
+3,North West England,all,3,23.0,3,23.0,53.0
+4,North East England,winter,0,17.0,0,17.0,19.0
+4,North East England,shoulder,0,16.0,0,16.0,17.5
+4,North East England,summer,12,13.0,0,14.0,15.0
+4,North East England,all,0,16.0,0,16.0,17.0
+5,Yorkshire,winter,2,107.0,2,107.0,145.0
+5,Yorkshire,shoulder,2,114.0,2,114.0,163.5
+5,Yorkshire,summer,13,109.0,3,120.0,173.0
+5,Yorkshire,all,2,116.0,2,116.0,163.0
+6,North Wales & Merseyside,winter,0,41.0,0,41.0,94.5
+6,North Wales & Merseyside,shoulder,1,35.0,1,35.0,99.0
+6,North Wales & Merseyside,summer,14,27.5,3,30.0,82.0
+6,North Wales & Merseyside,all,1,37.0,1,37.0,89.0
+7,South Wales,winter,1,184.5,1,184.5,334.0
+7,South Wales,shoulder,0,224.5,0,224.5,345.0
+7,South Wales,summer,13,151.0,3,213.0,327.5
+7,South Wales,all,3,213.0,3,213.0,335.0
+8,West Midlands,winter,3,53.5,3,53.5,153.5
+8,West Midlands,shoulder,0,70.0,0,70.0,161.0
+8,West Midlands,summer,13,59.0,3,72.5,139.0
+8,West Midlands,all,3,69.0,3,69.0,147.5
+9,East Midlands,winter,2,139.5,2,139.5,235.5
+9,East Midlands,shoulder,2,149.0,2,149.0,254.0
+9,East Midlands,summer,13,106.0,2,167.5,238.0
+9,East Midlands,all,2,151.0,2,151.0,240.5
+10,East England,winter,4,73.5,4,73.5,123.5
+10,East England,shoulder,4,67.0,4,67.0,125.5
+10,East England,summer,3,55.0,3,55.0,124.0
+10,East England,all,4,64.0,4,64.0,124.0
+11,South West England,winter,12,220.0,2,259.5,313.0
+11,South West England,shoulder,13,89.0,2,253.0,304.0
+11,South West England,summer,13,50.0,6,271.0,287.5
+11,South West England,all,13,106.0,2,270.5,300.5
+12,South England,winter,2,166.0,2,166.0,245.5
+12,South England,shoulder,12,138.5,2,168.5,229.5
+12,South England,summer,13,87.0,3,157.0,212.0
+12,South England,all,12,140.0,2,164.0,224.0
+13,London,winter,4,103.0,4,103.0,157.0
+13,London,shoulder,2,92.0,2,92.0,153.0
+13,London,summer,13,87.0,3,96.5,153.0
+13,London,all,3,97.0,3,97.0,154.0
+14,South East England,winter,0,127.0,0,127.0,173.5
+14,South East England,shoulder,2,113.0,2,113.0,169.0
+14,South East England,summer,14,89.0,3,109.5,160.0
+14,South East England,all,2,116.0,2,116.0,168.0
