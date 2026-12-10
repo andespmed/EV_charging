@@ -67,7 +67,7 @@ section.panel{padding:26px 0;scroll-margin-top:76px}
 .kpi{border-radius:var(--radius);padding:20px 22px;background:linear-gradient(160deg,var(--navy) 0%,var(--teal) 100%);color:#fff;box-shadow:var(--shadow)}
 .kpi .lab{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:#bfe0d3;font-weight:600}
 .kpi .val small{font-size:.95rem;font-weight:600;color:#cfe5dd}
-.kpi .val{font-size:1.9rem;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.kpi .val{font-size:clamp(1.4rem,2.3vw,1.85rem);font-weight:800;letter-spacing:-.02em;margin-top:4px;white-space:nowrap}
 .kpi .sub{font-size:.85rem;color:#d3e7e0}
 .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .5s}
@@ -96,12 +96,13 @@ h2.sec{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:var(--navy);
 .chip{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
 .chip.live{background:#d9f3e5;color:#16643a}.chip.hist{background:#e0e9f6;color:#1d4e89}.chip.sheet{background:#fdeed2;color:#8a5a00}.chip.code{background:#ece6f7;color:#5a3d99}
 /* map */
-#map{height:360px;border-radius:16px;border:1px solid var(--line);background:#e7f0ec}
+#map{height:440px;border-radius:16px;border:1px solid var(--line);background:#e7f0ec}
 .mapfallback{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.82rem;color:var(--muted)}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 /* why drawer */
 #why{margin-top:18px}
+#mapCard #map{height:440px}
 .whygrid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
 .working{list-style:none;padding:0;margin:0}
 .working li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;font-size:.93rem}
@@ -135,6 +136,7 @@ footer{margin-top:40px;background:var(--navy);color:#cfe0ea;padding:30px 0;font-
 footer b{color:#fff}
 .skeleton{background:linear-gradient(90deg,#e8efec 25%,#f4f8f6 50%,#e8efec 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px;height:18px;margin:10px 0}
 @keyframes sk{to{background-position:-200% 0}}
+@media(max-width:600px){.kpi .val{white-space:normal}}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.whygrid{grid-template-columns:1fr}nav{display:none}.kv{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -181,8 +183,7 @@ footer b{color:#fff}
       <div class="kpi"><div class="lab">Green-window pool</div><div class="val">…</div></div>
       <div class="kpi"><div class="lab">CO₂ avoided</div><div class="val">…</div></div>
     </div>
-    <div class="grid2">
-      <div class="card">
+    <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
           <div><h3 style="margin:0">Decision for every depot</h3><span class="muted small">Select a row to see why.</span></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -194,15 +195,18 @@ footer b{color:#fff}
           <th>Depot</th><th>Decision</th><th class="num">Charge</th><th class="num">Saving g/kWh</th><th>Best start</th><th class="num">Pool kWh</th><th class="num">CO₂ avoided</th><th title="Tonight's plug-in forecast compared with the same hour of the week in 2024–2025">Tonight vs usual</th>
         </tr></thead><tbody><tr><td colspan="8"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></td></tr></tbody></table></div>
         <div id="allExplain"></div>
-      </div>
-      <div class="card">
-        <h3 style="margin-bottom:10px">Depot map</h3>
-        <div id="map"><div class="mapfallback">Loading map…</div></div>
-        <div class="legend"><span><i style="background:#3bb273"></i>Shift</span><span><i style="background:#e8a33d"></i>Partly</span><span><i style="background:#12304f"></i>Charge now</span><span><i style="background:#c8504b"></i>Escalate</span></div>
-      </div>
     </div>
 
     <div class="card" id="why" hidden></div>
+
+    <div class="card" id="mapCard" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h3 style="margin:0">Depot map</h3>
+        <div class="legend" style="margin:0"><span><i style="background:#3bb273"></i>Shift</span><span><i style="background:#e8a33d"></i>Partly shifted</span><span><i style="background:#12304f"></i>Charge now</span><span><i style="background:#c8504b"></i>Escalate</span></div>
+      </div>
+      <div id="map"><div class="mapfallback">Loading map…</div></div>
+      <p class="small muted" style="margin:8px 0 0">Select a marker to see that depot’s plan.</p>
+    </div>
   </section>
 
   <!-- ASK -->
@@ -247,8 +251,8 @@ footer b{color:#fff}
 
 <footer>
   <div class="wrap">
-    <p><b>AI can make mistakes; a person makes the final decision.</b> The depots, volumes and capacities are fictional and for illustration only.</p>
-    <p class="small">Carbon intensity data: Carbon Intensity API, NESO (CC BY 4.0). Regional values are <b>forecasts</b> (gCO₂/kWh), not measured actuals. Map © OpenStreetMap contributors. Built for the NCI 9BDAIB final project.</p>
+    <p><b>AI can make mistakes; a person makes the final decision.</b></p>
+    <p class="small">Carbon intensity data: Carbon Intensity API, NESO (CC BY 4.0). Regional values are <b>forecasts</b> (gCO₂/kWh), not measured actuals. Map © OpenStreetMap contributors.</p>
   </div>
 </footer>
 
@@ -308,7 +312,8 @@ function londonToUtc(y, m, d, hh, mm) {
 }
 const pad = n => String(n).padStart(2, '0');
 function tLocal(ms) { const p = londonParts(ms); return pad(p.hh) + ':' + pad(p.mm); }
-function dtLocal(ms) { const p = londonParts(ms); return p.wd + ' ' + p.d + '/' + pad(p.m) + ' ' + pad(p.hh) + ':' + pad(p.mm); }
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dtLocal(ms) { const p = londonParts(ms); return p.wd + ' ' + p.d + ' ' + MON[p.m - 1] + ' ' + pad(p.hh) + ':' + pad(p.mm); }
 
 function parseCSV(text) {
   text = String(text || '').replace(/^\uFEFF/, '');
@@ -627,10 +632,9 @@ function renderSources() {
     '<div class="kv">' +
     '<div>Live forecast</div><div>Carbon Intensity API, NESO, regional half-hourly <b>forecast</b>; ' + (S.live ? 'read ' + dtLocal(S.live.fetchedAtMs) + ', ' + S.live.slots + ' slots from ' + dtLocal(S.live.firstMs) + ' to ' + dtLocal(S.live.lastMs) : '–') + '. Updated half-hourly. CC BY 4.0. ' + (S.live ? '<span class="small muted">(' + esc(S.live.url) + ')</span>' : '') + '</div>' +
     '<div>History (stored summary)</div><div>Same API, 14 regions, ' + sn.range + ', ' + num(sn.rows) + ' rows, downloaded ' + sn.downloaded + '. Thresholds computed once by script; the page reads only the summary, never raw rows.</div>' +
-    '<div>Depot Sheet</div><div>Google Sheet read at each question' + (S.sheetFetchedAt ? ' (last read ' + dtLocal(S.sheetFetchedAt) + ')' : '') + '. Fictional depots.</div>' +
+    '<div>Depot Sheet</div><div>Google Sheet read at each question' + (S.sheetFetchedAt ? ' (last read ' + dtLocal(S.sheetFetchedAt) + ')' : '') + '. <b>Fictional depots, volumes and capacities</b>, for illustration only.</div>' +
     '<div>Times</div><div>All times are UK local time (UTC in winter, UTC+1 in summer). Slot times from the API are UTC and are converted.</div>' +
     '<div>Known limits</div><div>Regional history is forecast, not measured. About 0.5% of half-hours are missing at source. Two years of history only. Thresholds assume a 20:00 plug-in.</div>' +
-    '<div>AI</div><div>Google Gemini (3.5 Flash-Lite) through a private proxy; the key is never in this page. The AI explains results computed by code.</div>' +
     (S.summaryMissing.length ? '<div>Not yet uploaded</div><div>' + esc(S.summaryMissing.join(', ')) + '</div>' : '') + '</div>';
 }
 
@@ -756,7 +760,7 @@ async function runAI(question, bundle, targetSel, btn) {
       setAiButtons(false);
     } else {
       const wait = j.retry_after_seconds || (j.error === 'rate_limit_day' ? 0 : 10);
-      target.innerHTML = '<div class="notice warn"><b>AI explanation unavailable.</b> ' + esc(j.message || 'Please try again later.') + '</div>';
+      target.innerHTML = '<div class="notice warn"><b>AI explanation unavailable.</b> ' + esc(j.message || 'Please try again later.') + (j.upstream_status ? ' <span class="small">(technical detail: AI service returned HTTP ' + esc(j.upstream_status) + ')</span>' : '') + '</div>';
       if (wait > 0) startCooldown(Math.min(wait, 90)); else setAiButtons(false);
     }
   } catch (e) {
