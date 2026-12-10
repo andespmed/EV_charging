@@ -113,6 +113,7 @@ h2.sec{font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:var(--navy);
 .explain h4{margin:0 0 6px}
 .ai-out{white-space:normal}
 .ai-out ul{margin:.4em 0 .4em 1.2em;padding:0}
+.ai-out code{background:#eef2f6;padding:1px 6px;border-radius:6px;font-size:.88em}
 .notice{padding:12px 16px;border-radius:14px;font-size:.92rem;margin:10px 0}
 .notice.warn{background:var(--amber-bg);color:#6b4600;border:1px solid var(--amber)}
 .notice.err{background:var(--red-bg);color:#8a2a26;border:1px solid var(--red)}
@@ -283,12 +284,12 @@ const LEVEL = {
   charge_now: 'Charge now', escalate: 'Escalate'
 };
 const POLICY = [
-  "<b>Who decides, and when.</b> The Fleet Electrification Manager approves the plan each day by 16:00 (UK time). The tool recommends; a person decides.",
-  "<b>The number that counts.</b> For each depot: saving = average forecast of the charge_hours block that starts at plug-in (20:00) minus the average of the cleanest block of the same length that finishes by 07:00 (or the READY_BY note). Levels: <b>Charge now</b> if saving is below 10 g/kWh; <b>Shift</b> at 10 g/kWh or more; <b>Shift – strong night</b> if saving also reaches that region’s historical P75 saving for the same charge_hours (stored summary, 2024–2025); <b>Escalate</b> if inputs or forecast are missing or the block cannot fit before the deadline. The 10 g rule comes from the summary: for 4-hour blocks only 14–18% of nights reach it in the three cleanest regions, against 59–86% in the other eleven.",
-  "<b>Live source.</b> The regional forecast from the NESO Carbon Intensity API is read at every question. It is compared with the region’s own history for the same hour of the week (Green ≤ P25, Red &gt; P75) as context.",
-  "<b>Rehearsal columns and notes.</b> override_live replaces the average of the plug-in block; override_resource replaces that depot’s cap_kwh. Both are ignored when empty. In notes, READY_BY=HH:MM tightens the deadline and NO_SHIFT forces Charge now; both are applied by code. Other note text is shown but not applied.",
-  "<b>Limited resource.</b> The shared green-window pool (pool_kwh in the Sheet) is shared among depots that should shift. Each may take min(kwh_needed, cap_kwh). If requests exceed the pool: rank by kg CO₂ avoided, largest first; ties go to the lower priority number, then the smaller kwh_needed, then depot name A–Z. Any kWh not allocated charges at plug-in time.",
-  "<b>Not covered.</b> Tariffs and cost, battery health, site grid connections, vehicle availability and local network peaks are outside this tool. Ask Finance, Facilities or the network operator. The tool says so instead of guessing."
+  "<b>Who decides.</b> The Fleet Electrification Manager, daily by 16:00 UK time. The tool recommends; a person decides.",
+  "<b>The number that counts.</b> Saving = average forecast of the charge_hours block starting at plug-in (20:00) minus the cleanest block of the same length ending by 07:00 (or READY_BY). <b>Charge now</b> below 10 g/kWh · <b>Shift</b> from 10 g/kWh · <b>Shift – strong night</b> if also at or above the region’s historical P75 saving for that block length · <b>Escalate</b> if data is missing or the block cannot fit. The 10 g line comes from the history: for 4-hour blocks only 14–18% of nights reach it in the three cleanest regions, against 59–86% elsewhere.",
+  "<b>Live source.</b> The NESO regional forecast is read at every question and compared with the region’s own history for the same hour of the week (Green ≤ P25, Red &gt; P75).",
+  "<b>Rehearsal and notes.</b> override_live replaces the plug-in block average; override_resource replaces cap_kwh; both are ignored when empty. In notes, READY_BY=HH:MM tightens the deadline and NO_SHIFT forces Charge now; other text is shown, not applied.",
+  "<b>Limited resource.</b> Depots that should shift share pool_kwh, each taking up to min(kwh_needed, cap_kwh). If requests exceed the pool: largest kg CO₂ avoided first; ties go to the lower priority number, then the smaller kwh_needed, then depot name A–Z. The rest charges at plug-in.",
+  "<b>Not covered.</b> Tariffs and cost, battery health, site connections, vehicle availability and network peaks. Ask Finance, Facilities or the network operator."
 ];
 const POLICY_TEXT = POLICY.map((p, i) => (i + 1) + '. ' + p.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>')).join('\n');
 
@@ -411,10 +412,11 @@ async function fetchLive(nowMs) {
 
 /* ============================== engine ============================== */
 function nightWindow(nowMs) {
-  const p = londonParts(nowMs); let sy = p.y, sm = p.m, sd = p.d;
-  if (p.hh < CONFIG.WINDOW_END_HOUR) { const prev = new Date(Date.UTC(p.y, p.m - 1, p.d - 1)); sy = prev.getUTCFullYear(); sm = prev.getUTCMonth() + 1; sd = prev.getUTCDate(); }
-  const startMs = londonToUtc(sy, sm, sd, CONFIG.PLUG_IN_HOUR, 0);
-  const nxt = new Date(Date.UTC(sy, sm - 1, sd + 1));
+  // The plan is always for the evening that starts at 20:00 UK time on today's date.
+  // After midnight that is the coming evening; after 20:00 the plug-in time becomes "now".
+  const p = londonParts(nowMs);
+  const startMs = londonToUtc(p.y, p.m, p.d, CONFIG.PLUG_IN_HOUR, 0);
+  const nxt = new Date(Date.UTC(p.y, p.m - 1, p.d + 1));
   const endMs = londonToUtc(nxt.getUTCFullYear(), nxt.getUTCMonth() + 1, nxt.getUTCDate(), CONFIG.WINDOW_END_HOUR, 0);
   const plugInMs = Math.max(startMs, ceilHalf(nowMs));
   return { startMs, endMs, plugInMs, late: plugInMs > startMs };
@@ -627,14 +629,14 @@ function renderWhatIf() {
 }
 function renderSources() {
   const sn = CONFIG.SNAPSHOT;
-  $('#policyList').innerHTML = POLICY.map(p => '<li>' + p + '</li>').join('');
+  $('#policyList').setAttribute('start', '2'); $('#policyList').innerHTML = POLICY.slice(1).map(p => '<li>' + p + '</li>').join('');
   $('#sourcesBox').innerHTML =
     '<div class="kv">' +
-    '<div>Live forecast</div><div>Carbon Intensity API, NESO, regional half-hourly <b>forecast</b>; ' + (S.live ? 'read ' + dtLocal(S.live.fetchedAtMs) + ', ' + S.live.slots + ' slots from ' + dtLocal(S.live.firstMs) + ' to ' + dtLocal(S.live.lastMs) : '–') + '. Updated half-hourly. CC BY 4.0. ' + (S.live ? '<span class="small muted">(' + esc(S.live.url) + ')</span>' : '') + '</div>' +
-    '<div>History (stored summary)</div><div>Same API, 14 regions, ' + sn.range + ', ' + num(sn.rows) + ' rows, downloaded ' + sn.downloaded + '. Thresholds computed once by script; the page reads only the summary, never raw rows.</div>' +
-    '<div>Depot Sheet</div><div>Google Sheet read at each question' + (S.sheetFetchedAt ? ' (last read ' + dtLocal(S.sheetFetchedAt) + ')' : '') + '. <b>Fictional depots, volumes and capacities</b>, for illustration only.</div>' +
-    '<div>Times</div><div>All times are UK local time (UTC in winter, UTC+1 in summer). Slot times from the API are UTC and are converted.</div>' +
-    '<div>Known limits</div><div>Regional history is forecast, not measured. About 0.5% of half-hours are missing at source. Two years of history only. Thresholds assume a 20:00 plug-in.</div>' +
+    '<div>Live forecast</div><div>NESO Carbon Intensity API, regional half-hourly <b>forecast</b> (CC BY 4.0). ' + (S.live ? 'Read ' + dtLocal(S.live.fetchedAtMs) + ': ' + S.live.slots + ' slots, ' + dtLocal(S.live.firstMs) + ' to ' + dtLocal(S.live.lastMs) + '. <a href="' + esc(S.live.url) + '" target="_blank" rel="noopener">Open this forecast</a>' : '–') + '</div>' +
+    '<div>History</div><div>Same API, 14 regions, ' + sn.range + ', ' + num(sn.rows) + ' rows (downloaded ' + sn.downloaded + '). The page reads only the stored summary.</div>' +
+    '<div>Depot Sheet</div><div>Google Sheet, read at each question' + (S.sheetFetchedAt ? ' (last ' + dtLocal(S.sheetFetchedAt) + ')' : '') + '. <b>Fictional depots, volumes and capacities</b>, for illustration only.</div>' +
+    '<div>Times</div><div>UK local time; API slot times are UTC and converted. After midnight the tool plans the coming evening.</div>' +
+    '<div>Known limits</div><div>History is forecast, not measured; about 0.5% of half-hours are missing; two years only; thresholds assume a 20:00 plug-in.</div>' +
     (S.summaryMissing.length ? '<div>Not yet uploaded</div><div>' + esc(S.summaryMissing.join(', ')) + '</div>' : '') + '</div>';
 }
 
@@ -729,14 +731,17 @@ function bundleFor(opts) {
   return res;
 }
 function mdLite(t) {
-  const lines = esc(t).split('\n'); let out = '', inList = false;
-  for (const l of lines) {
-    const m = /^\s*[*-]\s+(.*)$/.exec(l);
-    if (m) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + m[1] + '</li>'; }
-    else { if (inList) { out += '</ul>'; inList = false; } if (l.trim()) out += '<p style="margin:.4em 0">' + l + '</p>'; }
+  const inline = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>');
+  let out = '', inList = false;
+  for (const l of String(t).split('\n')) {
+    const li = /^\s*[*-]\s+(.*)$/.exec(l), h = /^\s{0,3}#{1,6}\s+(.*)$/.exec(l);
+    if (li) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + inline(li[1]) + '</li>'; continue; }
+    if (inList) { out += '</ul>'; inList = false; }
+    if (h) out += '<p style="margin:.9em 0 .2em"><strong>' + inline(h[1]) + '</strong></p>';
+    else if (l.trim()) out += '<p style="margin:.4em 0">' + inline(l) + '</p>';
   }
   if (inList) out += '</ul>';
-  return out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return out;
 }
 let cooldownTimer = null;
 function setAiButtons(disabled, label) { document.querySelectorAll('#whyAiBtn,#explainAllBtn,#askBtn,.aiBtn').forEach(b => { b.disabled = disabled; }); }
@@ -826,7 +831,7 @@ function init() {
   renderSources();
   refresh(true);
 }
-window.GW = { parseCSV, normaliseSheet, parseNotes, parseLive, computeDepot, computeAll, allocate, nightWindow, londonParts, londonToUtc, routeQuestion, CONFIG, S };
+window.GW = { mdLite, parseCSV, normaliseSheet, parseNotes, parseLive, computeDepot, computeAll, allocate, nightWindow, londonParts, londonToUtc, routeQuestion, CONFIG, S };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
